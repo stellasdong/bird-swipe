@@ -1208,11 +1208,10 @@ function renderPickerList() {
     // until Enter.
     li.setAttribute('aria-selected', String(on));
     if (i === state.pickerCursor) li.dataset.cursor = 'true';
-    // "1" belongs to the structure toggle in the location list, so the first
-    // row there carries no number. Showing one that doesn't work is worse than
-    // showing none: the rest still read 2-9 and still pick what they say.
-    const digitTaken = name === 'nest_location' && i === 0;
-    if (numbered && i < 9 && !digitTaken) {
+    // Every row takes its number, the first included. Inside the location list
+    // the structure toggle answers to Q and the arrows, so 1 is free for the
+    // first row (tree) rather than flipping the list.
+    if (numbered && i < 9) {
       li.append(Object.assign(document.createElement('span'),
         { className: 'num', textContent: String(i + 1) }));
     } else {
@@ -1252,7 +1251,7 @@ function renderPickerList() {
     : 'type to narrow, or type anything new';
 
   // Kept to one line. What the filter box is for is written in the filter box.
-  const picks = name === 'nest_location' ? '2–9 pick' : '1–9 pick';
+  const picks = '1–9 pick';
   const switches = name === 'nest_location'
     ? ` · ←→ or ${keyDisplay(state.keys.toggle_structure)} switches the list` : '';
   node.foot.textContent = offer
@@ -2251,9 +2250,11 @@ for (const name of PICKER_NAMES) {
     // that a location typed from scratch cannot begin with the structure
     // letter — "quarry" would switch the list instead — which only matters if
     // such a term ever turns up.
+    // Only the letter switches the list here: the number key is the first row
+    // of the list, so it falls through to the digit handler below.
     const bound = actionForEvent(event, state.keys);
     if (name === 'nest_location' && node.filter.value.trim() === ''
-        && (bound === 'toggle_structure' || bound === 'toggle_structure_num')) {
+        && bound === 'toggle_structure') {
       event.preventDefault();
       switchLocationList();
       return;
