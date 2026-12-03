@@ -13,86 +13,87 @@
 <div id="dev-badge" hidden>DEV PREVIEW — not the app researchers use</div>
 
 <!-- ------------------------------------------------------------- welcome -->
-<section id="screen-welcome" class="screen centered">
-  <h1>bird-swipe</h1>
-  <p class="subtitle">
-    Swipe through Macaulay Library nest media and label it fast.
-    Open your export, label it, then save the finished file to your folder in
-    the shared project. Nothing is uploaded anywhere else.
-  </p>
-
-  <div id="unsupported" class="notice error" hidden>
-    <b>This browser can't open a folder.</b><br>
-    bird-swipe needs Chrome or Edge on a Mac or Windows PC. Safari and Firefox
-    don't support writing to a local folder, so labels couldn't be saved.
-  </div>
-
-  <div id="welcome-error" class="notice error" hidden></div>
-
-  <div id="welcome-body" class="stack">
-    <div class="field">
-      <label for="reviewer">Your name</label>
-      <input type="text" id="reviewer" placeholder="First and last name" autocomplete="name">
-    </div>
-    <p class="subtitle" style="font-size:12px">
-      Recorded in the <code>reviewer</code> column so labels can be traced back to you.
-    </p>
-
-    <div id="folder-info" class="notice info" hidden></div>
-
-    <div class="folder-cards">
-      <div class="folder-card">
-        <h3>Local folder</h3>
-        <p class="folder-blurb">
-          A copy on this computer, written as you label. Without one, your work is
-          kept only in this browser.
-        </p>
-        <div class="folder-state" id="autosave-status"></div>
-        <button class="link-btn" id="autosave-off" hidden>Turn off</button>
-        <button id="autosave-choose">Choose local folder…</button>
-      </div>
-
-      <div class="folder-card">
-        <h3>OneDrive folder</h3>
-        <p class="folder-blurb">
-          Your folder in the shared project, so finished spreadsheets reach the
-          rest of the team.
-        </p>
-        <div class="folder-state" id="submit-status"></div>
-        <button class="link-btn" id="onedrive-help-open">Don’t have one? Set it up</button>
-        <button id="onedrive-choose">Choose OneDrive folder…</button>
-      </div>
-    </div>
-
-
-    <div id="exports-block" hidden>
-      <p class="subtitle" style="margin:0 0 4px"><b>Spreadsheets in your OneDrive folder</b></p>
-      <ul id="exports-list" class="file-list"></ul>
-    </div>
-
-    <div class="stack">
-      <button id="open-export" class="primary">Open a spreadsheet…</button>
-      <button id="prefs-welcome">Preferences…</button>
-    </div>
-
-    <!-- Shown on every copy (app.js unhides it). Kept apart from the
-         bird-swipe flow: a separate tool, not part of labelling. -->
-    <div id="basic-block" class="separate-tool" hidden>
-      <p class="separate-caption">Separate tool — not part of bird-swipe</p>
-      <button id="basic-open">Basic…</button>
-    </div>
-
-    <div id="resume-block" hidden>
-      <p class="subtitle" style="margin-bottom:4px"><b>In progress on this computer</b></p>
-      <ul id="file-list" class="file-list"></ul>
-      <p class="subtitle" style="font-size:12px">
-        Reopen the same spreadsheet to carry on where you left off.
+<section id="screen-welcome" class="screen welcome">
+  <div class="welcome-col">
+    <div>
+      <h1>bird-swipe</h1>
+      <p class="subtitle">
+        Label Macaulay Library nest media fast, then save the finished file to
+        your folder in the shared project. Nothing is uploaded anywhere else.
       </p>
     </div>
+
+    <div id="unsupported" class="notice error" hidden>
+      <b>This browser can't open a folder.</b><br>
+      bird-swipe needs Chrome or Edge on a Mac or Windows PC. Safari and Firefox
+      don't support writing to a local folder, so labels couldn't be saved.
+    </div>
+
+    <div id="welcome-error" class="notice error" hidden></div>
+
+    <!-- Three steps, top to bottom, each saying whether it is done. The first
+         two are set once and then just confirm themselves on later visits. -->
+    <div id="welcome-body" class="steps">
+      <div class="step">
+        <span class="step-num" id="step-name-num" data-state="todo">1</span>
+        <div class="step-body">
+          <label class="step-title" for="reviewer">Your name</label>
+          <input type="text" id="reviewer" placeholder="First and last name" autocomplete="name">
+          <p class="step-note">Recorded in the <code>reviewer</code> column so labels can be traced back to you.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <span class="step-num" id="step-folders-num" data-state="todo">2</span>
+        <div class="step-body">
+          <span class="step-title">Where your work is saved</span>
+          <div id="folder-info" class="notice info" hidden></div>
+          <div class="folder-row" id="local-row">
+            <div class="folder-text">
+              <div class="folder-name">Local copy <span class="folder-blurb">· on this computer, saved as you label</span></div>
+              <div class="folder-state" id="autosave-status"></div>
+            </div>
+            <button class="link-btn" id="autosave-off" hidden>Turn off</button>
+            <button id="autosave-choose">Choose local folder…</button>
+          </div>
+          <div class="folder-row" id="onedrive-row">
+            <div class="folder-text">
+              <div class="folder-name">OneDrive folder <span class="folder-blurb">· for the team</span></div>
+              <div class="folder-state" id="submit-status"></div>
+              <button class="link-btn" id="onedrive-help-open">How do I set this up?</button>
+            </div>
+            <button id="onedrive-choose">Choose OneDrive folder…</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <span class="step-num" id="step-sheet-num" data-state="todo">3</span>
+        <div class="step-body">
+          <span class="step-title">Pick a spreadsheet</span>
+          <!-- One list: what is waiting in the OneDrive folder and what is in
+               progress on this computer, with the in-progress ones first. -->
+          <div id="exports-block" class="sheet-box" hidden>
+            <ul id="exports-list" class="file-list"></ul>
+          </div>
+          <div id="resume-block" hidden><ul id="file-list" class="file-list"></ul></div>
+          <button id="open-export" class="primary">Open a spreadsheet…</button>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <p class="version">version <span id="version"></span></p>
+  <footer class="screen-foot">
+    <button class="link-btn" id="prefs-welcome">Preferences</button>
+    <!-- Shown on every copy (app.js unhides it). Kept apart from the
+         bird-swipe flow: a separate tool, not part of labelling. -->
+    <span id="basic-block" hidden><button class="link-btn" id="basic-open"
+          title="A separate tool — not part of bird-swipe">Basic sorter (separate tool)</button></span>
+    <span class="bar-slot" id="welcome-report-slot"></span>
+    <span class="version">v<span id="version"></span></span>
+  </footer>
 </section>
+
 
 <!-- --------------------------------------------------------------- label -->
 <!-- Photo on the left, everything you answer on the right. The panel is the
@@ -249,28 +250,56 @@
 </section>
 
 <!-- ---------------------------------------------------------------- done -->
-<section id="screen-done" class="screen centered done" hidden>
-  <h2 id="done-title"></h2>
-  <p class="row" id="done-counts"></p>
-  <p class="row" id="done-observations"></p>
-  <p class="row" id="done-skipped"></p>
-  <button id="review-skipped" hidden></button>
-  <div class="save-cards">
-    <div class="save-card">
-      <div class="save-dest" id="local-target"></div>
-      <button id="save-local">Save local</button>
+<section id="screen-done" class="screen welcome done" hidden>
+  <div class="welcome-col">
+    <div>
+      <div class="done-file" id="done-file"></div>
+      <h2 id="done-title"></h2>
     </div>
-    <div class="save-card">
-      <div class="save-dest" id="submit-target"></div>
-      <button id="submit" class="primary">Save to OneDrive</button>
+
+    <div class="tiles">
+      <div class="tile"><div class="tile-n" id="done-yes"></div><div class="tile-l">nests</div></div>
+      <div class="tile"><div class="tile-n" id="done-no"></div><div class="tile-l">no nest</div></div>
+      <div class="tile" id="done-skip-tile">
+        <div class="tile-n" id="done-skip"></div>
+        <div class="tile-l">skipped <button class="link-btn" id="review-skipped" hidden></button></div>
+      </div>
     </div>
+    <p class="done-line" id="done-counts" hidden></p>
+    <p class="done-line" id="done-observations"></p>
+    <p class="done-line" id="done-skipped" hidden></p>
+
+    <!-- Two saves, as a checklist: each row says where it writes and whether
+         that has happened, so it is plain when the work has reached the team. -->
+    <div class="step-body">
+      <span class="step-title">Save the finished files</span>
+      <div class="folder-row">
+        <span class="check" id="local-check" data-state="todo" aria-hidden="true"></span>
+        <div class="folder-text">
+          <div class="folder-name">Local copy</div>
+          <div class="save-dest" id="local-target"></div>
+        </div>
+        <button id="save-local">Save local</button>
+      </div>
+      <div class="folder-row" id="submit-row">
+        <span class="check" id="submit-check" data-state="todo" aria-hidden="true"></span>
+        <div class="folder-text">
+          <div class="folder-name">OneDrive · for the team</div>
+          <div class="save-dest" id="submit-target"></div>
+        </div>
+        <button id="submit" class="primary">Save to OneDrive</button>
+      </div>
+      <div id="submit-result" class="notice" hidden></div>
+    </div>
+    <p class="done-line small" id="done-paths"></p>
   </div>
-  <div id="submit-result" class="notice" hidden></div>
-  <p class="row" id="done-paths"></p>
-  <p class="row" id="done-hint"></p>
-  <div class="stack">
+
+  <footer class="screen-foot">
     <button id="done-open-another">Open another spreadsheet…</button>
-  </div>
+    <span class="done-hint" id="done-hint"></span>
+    <span class="spacer"></span>
+    <span class="bar-slot" id="done-report-slot"></span>
+  </footer>
 </section>
 
 <!-- One report control for the whole app: same place, same icon, every screen. -->

@@ -154,6 +154,16 @@ const el = {
   zoomHint: $('zoom-hint'),
 
   doneTitle: $('done-title'),
+  doneFile: $('done-file'),
+  doneYes: $('done-yes'),
+  doneNo: $('done-no'),
+  doneSkip: $('done-skip'),
+  doneSkipTile: $('done-skip-tile'),
+  localCheck: $('local-check'),
+  submitCheck: $('submit-check'),
+  stepNameNum: $('step-name-num'),
+  stepFoldersNum: $('step-folders-num'),
+  stepSheetNum: $('step-sheet-num'),
   doneCounts: $('done-counts'),
   doneObservations: $('done-observations'),
   doneSkipped: $('done-skipped'),
@@ -343,7 +353,8 @@ function show(name) {
   // One report control for the whole app. On the label screen it sits in the
   // header with the other file-level controls, where it covers nothing; on
   // every other screen it goes back to its fixed spot at the bottom.
-  const home = name === 'label' ? el.barReportSlot : document.body;
+  const home = { label: el.barReportSlot, welcome: $('welcome-report-slot'),
+                 done: $('done-report-slot') }[name] ?? document.body;
   if (el.reportOpen && home && el.reportOpen.parentNode !== home) home.append(el.reportOpen);
 }
 
@@ -406,6 +417,7 @@ async function startDevMode(url) {
 
 // ------------------------------------------------------------------ welcome
 async function initWelcome() {
+  show('welcome'); // already showing; this puts the report control in its footer
   el.version.textContent = BUILD.startsWith('__') ? VERSION : `${VERSION} (${BUILD})`;
   if (el.devBadge) el.devBadge.hidden = !IS_DEV;
   // The basic sorter is a separate tool at basic/, offered on every copy.
@@ -415,6 +427,8 @@ async function initWelcome() {
   }
   el.reviewer.value = getReviewer();
   el.reviewer.addEventListener('change', () => setReviewer(el.reviewer.value));
+  el.reviewer.addEventListener('input', renderSteps);
+  renderSteps();
 
   const devFile = new URLSearchParams(location.search).get('dev');
   if (devFile) {
@@ -433,8 +447,7 @@ async function initWelcome() {
   }
   await restoreAutosave();
   await renderSubmitTarget();
-  await refreshExportList();
-  await refreshResumeList();
+  await refreshSheets();
 }
 
 // ------------------------------------------------------- submit destination
@@ -447,18 +460,39 @@ async function initWelcome() {
  * only the folder's leaf name, so two folders of the same name in different
  * places look identical here.
  */
+// What the welcome steps know about the two folders, for their check marks.
+const folderNames = { local: null, onedrive: null };
+
+/**
+ * The welcome screen's step numbers turn into ticks as each is done, so a
+ * returning reviewer can see at a glance that only step 3 is left. The local
+ * folder is optional, so the folders step is done once OneDrive is set.
+ */
+function renderSteps() {
+  if (!el.stepNameNum) return;
+  const mark = (node, done, n) => {
+    node.dataset.state = done ? 'done' : 'todo';
+    node.textContent = done ? '✓' : String(n);
+  };
+  mark(el.stepNameNum, el.reviewer.value.trim() !== '', 1);
+  mark(el.stepFoldersNum, Boolean(folderNames.onedrive), 2);
+  el.stepSheetNum.dataset.state = 'todo';
+}
+
 async function renderSubmitTarget() {
   const stored = await Folder.restore().catch(() => null);
   const name = stored instanceof Folder ? stored.name : stored?.folder?.name ?? null;
+  folderNames.onedrive = name;
+  renderSteps();
 
   // The welcome card carries its own buttons, so its line is state only.
   if (el.submitStatus) {
     el.submitStatus.textContent = '';
     if (name) {
-      el.submitStatus.append('Sending finished work to ', quoted(name), '.');
+      el.submitStatus.append(quoted(name));
       el.onedriveChoose.textContent = 'Change folder';
     } else {
-      el.submitStatus.append(notSet('Not set up'), " — finished work won't reach the team yet.");
+      el.submitStatus.append(notSet('Not set'), " — finished work won't reach the team yet");
       el.onedriveChoose.textContent = 'Choose OneDrive folder…';
     }
   }
@@ -467,10 +501,10 @@ async function renderSubmitTarget() {
   if (el.submitTarget) {
     el.submitTarget.textContent = '';
     if (name) {
-      el.submitTarget.append('OneDrive folder: ', quoted(name), ' ');
+      el.submitTarget.append(quoted(name), ' — check this is your own folder ');
       el.submitTarget.append(smallButton('Change', changeSubmitFolder));
     } else {
-      el.submitTarget.append('OneDrive folder: ', notSet('not set up yet'),
+      el.submitTarget.append(notSet('not set up yet'),
                              " — you'll choose it the first time. ");
     }
     el.submitTarget.append(
@@ -532,6 +566,8 @@ async function restoreAutosave() {
 function renderAutosaveStatus(pending = null) {
   if (!el.autosaveStatus) return;
   el.autosaveStatus.textContent = '';
+  folderNames.local = pending ? null : state.autosave?.name ?? null;
+  renderSteps();
 
   if (pending?.needsPermission) {
     el.autosaveStatus.append(quoted(pending.name), ' needs permission again.');
@@ -543,12 +579,12 @@ function renderAutosaveStatus(pending = null) {
   delete el.autosaveChoose.dataset.reconnect;
 
   if (state.autosave) {
-    el.autosaveStatus.append('Saving to ', quoted(state.autosave.name), ' as you label.');
+    el.autosaveStatus.append(quoted(state.autosave.name));
     el.autosaveChoose.textContent = 'Change folder';
     el.autosaveOff.hidden = false;
     return;
   }
-  el.autosaveStatus.append(notSet('Not set'), ' — work is kept in this browser only.');
+  el.autosaveStatus.append(notSet('Not set'), ' — work is kept in this browser only');
   el.autosaveChoose.textContent = 'Choose local folder…';
   el.autosaveOff.hidden = true;
 }
@@ -622,31 +658,64 @@ el.openExport.addEventListener('click', async () => {
 });
 
 /**
- * The exports waiting in the OneDrive folder — where the spreadsheets to review
- * now come from, rather than each researcher's Downloads. Silent when there is
- * no folder yet or nothing in it; "Open a spreadsheet…" still covers a file
- * from anywhere.
+ * Step 3's one list of spreadsheets: what is waiting in the OneDrive folder —
+ * where the spreadsheets to review come from — and what has work in progress
+ * on this computer. A file in both appears once, as in progress. In-progress
+ * files come first, newest first, because carrying on is the usual case.
+ * Silent when there is nothing; "Open a spreadsheet…" covers a file from
+ * anywhere and becomes the main button then.
  */
-async function refreshExportList() {
-  let entries = [];
+async function refreshSheets() {
+  let exports = [];
+  let progress = [];
   try {
     const stored = await Folder.restore();
-    if (stored instanceof Folder) entries = await stored.listExports();
+    if (stored instanceof Folder) exports = await stored.listExports();
   } catch { /* no access yet, or the folder went away — the picker still works */ }
+  try {
+    progress = await Progress.list();
+  } catch { /* private mode, blocked storage — just offer the picker */ }
 
-  el.exportsBlock.hidden = entries.length === 0;
+  const byName = new Map(progress.map(entry => [entry.inputName, entry]));
+  const items = [];
+  for (const entry of [...progress].sort((a, b) => b.updatedAt - a.updatedAt)) {
+    const exp = exports.find(e => e.name === entry.inputName);
+    items.push({ name: entry.inputName, progress: entry, open: () => resumeEntry(entry), exp });
+  }
+  for (const exp of exports) {
+    if (byName.has(exp.name)) continue;
+    items.push({
+      name: exp.name, progress: null,
+      open: async () => {
+        await ExportHandles.save(exp.name, exp.handle).catch(() => {});
+        await beginLabeling(exp.handle, exp.name);
+      },
+    });
+  }
+
+  el.exportsBlock.hidden = items.length === 0;
+  el.resumeBlock.hidden = true;
   el.exportsList.textContent = '';
-  for (const entry of entries) {
+  el.openExport.className = items.length ? '' : 'primary';
+  el.openExport.textContent = items.length ? 'Open a file from somewhere else…' : 'Open a spreadsheet…';
+  for (const item of items) {
     const li = document.createElement('li');
     const button = document.createElement('button');
-    const name = document.createElement('span');
-    name.textContent = entry.name;
-    button.append(name);
+    const name = Object.assign(document.createElement('span'), { textContent: item.name });
+    const meta = document.createElement('span');
+    meta.className = 'sheet-meta';
+    if (item.progress) {
+      const rows = Math.max(0, item.progress.labeledText.split('\r\n').length - 2);
+      meta.dataset.state = 'progress';
+      meta.textContent = `in progress · ${rows} labeled · ${relativeTime(item.progress.updatedAt)}`;
+    } else {
+      meta.textContent = 'not started';
+    }
+    button.append(name, meta);
     button.addEventListener('click', async () => {
       el.welcomeError.hidden = true;
       try {
-        await ExportHandles.save(entry.name, entry.handle).catch(() => {});
-        await beginLabeling(entry.handle, entry.name);
+        await item.open();
       } catch (err) {
         showError(el.welcomeError, err.message);
       }
@@ -655,30 +724,9 @@ async function refreshExportList() {
     el.exportsList.append(li);
   }
 }
-
-/** Spreadsheets with unfinished work saved in this browser. */
-async function refreshResumeList() {
-  let entries = [];
-  try {
-    entries = await Progress.list();
-  } catch { /* private mode, blocked storage — just offer the picker */ }
-  el.resumeBlock.hidden = entries.length === 0;
-  el.fileList.textContent = '';
-  for (const entry of entries) {
-    const li = document.createElement('li');
-    const button = document.createElement('button');
-    const name = document.createElement('span');
-    name.textContent = entry.inputName;
-    const meta = document.createElement('span');
-    meta.className = 'meta';
-    const rows = Math.max(0, entry.labeledText.split('\r\n').length - 2);
-    meta.textContent = `${rows} labeled · ${relativeTime(entry.updatedAt)}`;
-    button.append(name, meta);
-    button.addEventListener('click', () => resumeEntry(entry));
-    li.append(button);
-    el.fileList.append(li);
-  }
-}
+// Both names are kept: each is called where one of the two sources changes.
+const refreshExportList = refreshSheets;
+const refreshResumeList = refreshSheets;
 
 function relativeTime(ms) {
   const mins = Math.round((Date.now() - ms) / 60000);
@@ -2109,8 +2157,7 @@ async function closeFile() {
   stopVideo();
   document.title = 'bird-swipe';
   show('welcome');
-  await refreshExportList();
-  await refreshResumeList();
+  await refreshSheets();
 }
 
 // -------------------------------------------------------------------- done
@@ -2120,34 +2167,61 @@ function showDone() {
   show('done');
   document.title = 'bird-swipe · done';
   const s = state.catalog.stats();
-  el.doneTitle.textContent = `All ${s.total} assets reviewed 🎉`;
-  el.doneCounts.textContent =
-    `nest yes: ${s.yes}   ·   nest no: ${s.no}   ·   skipped: ${s.skipped}`;
-  el.doneObservations.textContent =
-    `human-made structure: ${s.structure}   ·   anthropogenic: ${s.anthropogenic}` +
-    `   ·   bird visible: ${s.birds}   ·   provisioning: ${s.provisioning}` +
-    `   ·   substrate recorded: ${s.substrates}` +
-    `   ·   location recorded: ${s.locations}` +
-    `   ·   images with eggs: ${s.eggs} (${s.eggTotal} counted)` +
-    `   ·   images with chicks: ${s.chicks} (${s.chickTotal} counted)`;
+  el.doneFile.textContent = state.inputName ?? '';
+  el.doneTitle.textContent = `All ${s.total} items reviewed`;
+  el.doneYes.textContent = String(s.yes);
+  el.doneNo.textContent = String(s.no);
+  el.doneSkip.textContent = String(s.skipped);
+  el.doneSkipTile.dataset.state = s.skipped ? 'needed' : 'none';
+  el.doneCounts.textContent = `nest yes: ${s.yes} · nest no: ${s.no} · skipped: ${s.skipped}`;
+
+  // Every count the old summary gave, in one sentence about the nests.
+  const parts = [
+    `${s.locations} with location`, `${s.substrates} with substrate`,
+    `${s.eggs} with eggs (${s.eggTotal} counted)`,
+    `${s.chicks} with chicks (${s.chickTotal} counted)`,
+    `${s.birds} with a bird visible`, `${s.provisioning} being fed`,
+    `${s.structure} on a human-made structure`,
+    `${s.anthropogenic} with man-made material`,
+  ];
+  el.doneObservations.textContent = `Recorded: ${parts.join(' · ')}`;
 
   el.doneSkipped.textContent = s.skipped
-    ? `${s.skipped} skipped — use the button below to review them.` : '';
+    ? `${s.skipped} skipped — review them before saving.` : '';
   el.reviewSkipped.hidden = !s.skipped;
-  el.reviewSkipped.textContent =
+  el.reviewSkipped.textContent = 'review them';
+  el.reviewSkipped.title =
     `Review ${s.skipped} skipped item${s.skipped === 1 ? '' : 's'}`;
 
   el.donePaths.textContent =
-    `${state.catalog.labeled.count()} completed entries · ${state.catalog.nest.count()} nests`;
+    `${state.catalog.labeled.count()} completed entries · ${state.catalog.nest.count()} nests in the nest file`;
   el.doneHint.textContent =
-    `Press ${keyDisplay(state.keys.back)} to revisit the last item, ` +
-    `or ${keyDisplay(state.keys.close)} to close this file.`;
+    `${keyDisplay(state.keys.back)} revisits the last item · ` +
+    `${keyDisplay(state.keys.close)} closes this file`;
   el.submitResult.hidden = true;
   el.submit.disabled = false;
   el.saveLocal.disabled = false;
   renderSubmitTarget();
   renderLocalTarget();
+  renderSaveChecks();
   state.writer?.flush();
+}
+
+// Which of the two saves has happened for the open file, for the done screen's
+// check marks. The local copy counts as saved while autosave is on, because it
+// is written as you label.
+const savedTo = { file: null, local: false, onedrive: false };
+
+function renderSaveChecks() {
+  if (savedTo.file !== state.inputName) Object.assign(savedTo,
+    { file: state.inputName, local: false, onedrive: false });
+  const mark = (node, done) => {
+    node.dataset.state = done ? 'done' : 'todo';
+    node.textContent = done ? '✓' : '';
+  };
+  mark(el.localCheck, savedTo.local || Boolean(state.autosave));
+  mark(el.submitCheck, savedTo.onedrive);
+  el.saveLocal.textContent = state.autosave ? 'Save again' : 'Save local…';
 }
 
 // -------------------------------------------------------------- saving out
@@ -2173,8 +2247,10 @@ async function saveLocal() {
     await state.writer?.flush();
     const written = await writeFinished(folder);
     showResult('info', `Saved locally to “${folder.name}”: ${written.join(' and ')}.`);
+    savedTo.local = true;
     renderAutosaveStatus();
     renderLocalTarget();
+    renderSaveChecks();
   } catch (err) {
     noteHandledError('save local failed', err);
     showResult('error', `Couldn't save locally: ${err.message}`);
@@ -2205,6 +2281,8 @@ async function saveToOneDrive() {
       `Saved to “${folder.name}”: ${written.join(' and ')}. ` +
       `OneDrive will sync it to the shared project shortly — open the folder ` +
       `online to confirm it arrived.`);
+    savedTo.onedrive = true;
+    renderSaveChecks();
     await renderSubmitTarget();
   } catch (err) {
     noteHandledError('save to OneDrive failed', err);
@@ -2246,13 +2324,13 @@ function renderLocalTarget() {
   if (state.autosave) {
     const strong = document.createElement('b');
     strong.textContent = `“${state.autosave.name}”`;
-    el.localTarget.append('Local folder: ', strong, ' — autosaved as you label.');
+    el.localTarget.append(strong, ' — saved as you label');
     return;
   }
   const none = document.createElement('span');
   none.className = 'none';
   none.textContent = 'not set yet';
-  el.localTarget.append('Local folder: ', none, " — you'll choose it the first time.");
+  el.localTarget.append(none, " — you'll choose it the first time");
 }
 
 // --- the OneDrive setup dialog ---

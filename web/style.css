@@ -154,7 +154,7 @@ input[type="text"]:focus { outline: 2px solid #1d4ed8; outline-offset: -1px; }
 .save-dest .none { color: #fcd34d; }
 
 .done h2 { font-size: 24px; margin: 0; }
-.done .row { color: var(--dim); }
+
 .done code {
   background: #0c0c0c;
   border: 1px solid var(--edge);
@@ -664,7 +664,7 @@ dialog h2 { margin: 0 0 14px; font-size: 18px; }
 
 /* One row per question: key, question, answer. Toggles, lists, counts and the
    chick stage all share it, so the panel reads as one list. */
-.row {
+.panel .row {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -680,19 +680,19 @@ dialog h2 { margin: 0 0 14px; font-size: 18px; }
   cursor: pointer;
   box-sizing: border-box;
 }
-.row:hover:not(:disabled) { background: #202227; }
-.row.sub, .picker.sub .row { padding-left: 44px; }
-.row-label { flex: 1; min-width: 0; }
-.row-value {
+.panel .row:hover:not(:disabled) { background: #202227; }
+.panel .row.sub, .picker.sub .row { padding-left: 44px; }
+.panel .row-label { flex: 1; min-width: 0; }
+.panel .row-value {
   font-weight: 500;
   max-width: 55%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.row-value.off { color: #7d8088; font-weight: 400; }
-.row-value.needed { color: var(--need); }
-.row-note { padding: 2px 10px 0 44px; font-size: 12px; color: #7d8088; }
+.panel .row-value.off { color: #7d8088; font-weight: 400; }
+.panel .row-value.needed { color: var(--need); }
+.panel .row-note { padding: 2px 10px 0 44px; font-size: 12px; color: #7d8088; }
 
 .counter .counter-label { display: flex; align-items: center; gap: 12px; flex: 1; }
 .counter input {
@@ -859,7 +859,7 @@ textarea:focus { outline: 2px solid #1d4ed8; outline-offset: -1px; }
    rather than :focus, so clicking doesn't leave a ring behind; it shows for
    the keyboard and stays out of the way of the mouse. */
 .nest-btn:focus-visible,
-.row:focus-visible,
+.panel .row:focus-visible,
 .bar-btn:focus-visible,
 .small-btn:focus-visible,
 .progress:focus-visible {
@@ -886,3 +886,144 @@ textarea:focus { outline: 2px solid #1d4ed8; outline-offset: -1px; }
   .details-scroll { overflow: visible; }
   .bar { flex-wrap: wrap; height: auto; padding: 8px 12px; }
 }
+
+/* ------------------------------------------------------ welcome and done */
+/* One left-aligned column of numbered steps (welcome) or a checklist (done),
+   with the things you set once and rarely touch in a quiet footer. */
+.welcome {
+  --soft: #9a9ca3;
+  --line: #26282d;
+  --ok: #4ade80;
+  --ok-bg: #173d27;
+  --need: #f5b942;
+  --need-bg: #2a2414;
+  --need-edge: #6b5418;
+  align-items: center;
+  overflow-y: auto;
+  padding: 40px 24px 0;
+}
+.welcome-col {
+  width: min(600px, 100%);
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  text-align: left;
+}
+.welcome h1 { font-size: 28px; }
+.welcome .subtitle { margin-top: 4px; font-size: 14px; color: var(--soft); }
+.steps { display: flex; flex-direction: column; gap: 22px; }
+.step { display: flex; gap: 14px; }
+.step-num, .check {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  box-sizing: border-box;
+  border: 1px solid #33363c;
+  background: #1d1f23;
+  color: #c9cbd1;
+}
+.step-num[data-state="done"], .check[data-state="done"] { background: var(--ok-bg); border-color: var(--ok-bg); color: var(--ok); }
+.step-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.step-title { font-size: 14px; font-weight: 600; }
+.step-note { margin: 0; font-size: 12px; color: #7d8088; }
+.step-body > input {
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid #33363c;
+  background: #0b0c0e;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+.step-body > button { align-self: flex-start; }
+
+.folder-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #141518;
+  border: 1px solid var(--line);
+}
+.folder-text { flex: 1; min-width: 0; }
+.folder-name { font-size: 13px; font-weight: 500; }
+.welcome .folder-blurb { display: inline; margin: 0; font-weight: 400; color: #7d8088; font-size: 13px; }
+.welcome .folder-state, .welcome .save-dest { margin: 2px 0 0; font-size: 12px; color: var(--soft); line-height: 1.5; }
+.welcome .folder-state b, .welcome .save-dest b { color: var(--ok); font-weight: 500; }
+.welcome .folder-state .none, .welcome .save-dest .none { color: var(--need); }
+.folder-row > button { flex: none; padding: 6px 12px; font-size: 13px; min-width: 0; }
+.folder-row > .link-btn { padding: 0; }
+.welcome .save-dest button { padding: 0; border: 0; background: none; color: var(--link); font-size: 12px; text-decoration: underline; }
+/* OneDrive not set is the one thing standing between labeling and the team
+   getting the work, so that row is the one that asks. */
+#onedrive-row:has(.none) { border-color: var(--need-edge); }
+
+.sheet-box { border-radius: 10px; border: 1px solid var(--line); background: #141518; padding: 4px; }
+.welcome .file-list { margin: 0; border: 0; background: none; max-height: 40vh; overflow-y: auto; }
+.welcome .file-list li + li { border-top: 0; }
+.welcome .file-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  font-size: 14px;
+}
+.welcome .file-list button:hover { background: #1b1d21; }
+.welcome .file-list button > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.welcome .file-list .sheet-meta { color: #7d8088; font-size: 12px; white-space: nowrap; }
+.welcome .file-list .sheet-meta[data-state="progress"] { color: #8ab4ff; }
+
+.screen-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  width: min(600px, 100%);
+  padding: 20px 0 16px;
+  margin-top: 24px;
+  font-size: 12px;
+  color: #7d8088;
+}
+.screen-foot .link-btn { color: var(--soft); font-size: 12px; padding: 0; text-decoration: none; }
+.screen-foot .link-btn:hover { color: var(--text); background: none; }
+.screen-foot .report-link { position: static; transform: none; }
+.welcome .version { font-size: 12px; }
+
+/* ------------------------------------------------------------------ done */
+.done .welcome-col { gap: 20px; }
+.done-file { font-size: 13px; color: var(--soft); overflow-wrap: anywhere; }
+.done h2 { font-size: 28px; margin: 4px 0 0; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tile { padding: 14px 16px; border-radius: 10px; background: #141518; border: 1px solid var(--line); }
+.tile-n { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tile-l { font-size: 12px; color: var(--soft); }
+.tile-l .link-btn { padding: 0; font-size: 12px; }
+.tile[data-state="needed"] { border-color: var(--need-edge); }
+.tile[data-state="needed"] .tile-n { color: var(--need); }
+.done-line { margin: -8px 0 0; font-size: 13px; color: var(--soft); line-height: 1.5; }
+.done-line.small { margin: 0; font-size: 12px; color: #7d8088; }
+.done .folder-row { gap: 14px; }
+#submit-row:has(.check[data-state="todo"]) { border-color: #2b4a87; }
+.done .screen-foot { justify-content: flex-start; }
+.done-hint { color: #7d8088; }
+.folder-text .link-btn { padding: 0; margin-top: 2px; font-size: 12px; color: var(--link); }
+/* In the footer the separate tool is a quiet link like its neighbours: it is
+   not part of labeling, so it shouldn't compete with the three steps. */
+.screen-foot #basic-open { background: none; border: 0; color: var(--soft); }
+.screen-foot #basic-open:hover:not(:disabled) { background: none; color: var(--text); }

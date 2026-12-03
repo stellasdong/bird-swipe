@@ -23,13 +23,14 @@ version.
    back to whoever made them.
 2. Set up your two folders — they're the next thing on the screen, because
    everything after this depends on them.
-3. The spreadsheets in your OneDrive folder are listed under **Spreadsheets in
-   your OneDrive folder**. Click one to start.
-   (**Open a spreadsheet…** still picks a file from anywhere, if you have one
-   that isn't in the folder yet.)
+3. Under **Pick a spreadsheet** you get one list: the spreadsheets in your
+   OneDrive folder, with any you've already started at the top, marked
+   **in progress**. Click one to start.
+   (**Open a file from somewhere else…** still picks a file from anywhere, if
+   you have one that isn't in the folder yet.)
 4. Label it. Your progress is saved as you go, so you can close the tab and come
-   back — the spreadsheet reappears under **In progress on this computer**.
-5. When you reach the end you get two buttons:
+   back — the spreadsheet stays at the top of the list, marked in progress.
+5. When you reach the end you get a short checklist with two saves:
    - **Save local** — writes the finished files into your local bird-swipe
      folder. Autosave has almost certainly done this already; this is the
      deliberate end-of-spreadsheet save.
@@ -37,22 +38,24 @@ version.
      which OneDrive then syncs up. Only finished work goes there — nothing
      half-labeled.
 
-   Do both. They're independent, and each says which folder it used.
+   Do both. They're independent; each says which folder it writes to and gets
+   a tick once it has. The local copy is ticked already if autosave is on.
 
 The browser asks permission the first time you pick the folder. Choose **Allow
 on every visit** so later submissions are one click.
 
 ### The two folders
 
-The welcome screen shows a card for each, side by side. **Set up both.**
+Step 2 on the welcome screen has a row for each. **Set up both.** The step
+number turns into a tick once your OneDrive folder is set.
 
 **Local folder** — a copy on this computer, written as you label. Without one,
 your work is kept only in the browser. **Save local** on the done screen writes
 there too.
 
 **OneDrive folder** — your folder in the shared project, so finished
-spreadsheets reach the team. If you don't have one yet, **Don't have one? Set it
-up** opens the instructions, which also point at this protocol and at Mei.
+spreadsheets reach the team. If you don't have one yet, **How do I set this
+up?** opens the instructions, which also point at this protocol and at Mei.
 
 Make a folder for it first — e.g. `Documents/bird-swipe` — because Chrome won't
 hand over `Documents` itself. Point it somewhere *other* than the shared
