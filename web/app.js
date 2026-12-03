@@ -142,8 +142,28 @@ const el = {
   notes: $('notes'),
   notesLabel: $('notes-label'),
   legend: $('legend'),
+  shortcuts: $('shortcuts'),
+  shortcutsOpen: $('shortcuts-open'),
+  shortcutsClose: $('shortcuts-close'),
+  shortcutsPrefs: $('shortcuts-prefs'),
+  closeFileBtn: $('close-file'),
+  barReportSlot: $('bar-report-slot'),
+  detailsEmpty: $('details-empty'),
+  decideHint: $('decide-hint'),
+  preyNote: $('prey-note'),
+  zoomHint: $('zoom-hint'),
 
   doneTitle: $('done-title'),
+  doneFile: $('done-file'),
+  doneYes: $('done-yes'),
+  doneNo: $('done-no'),
+  doneSkip: $('done-skip'),
+  doneSkipTile: $('done-skip-tile'),
+  localCheck: $('local-check'),
+  submitCheck: $('submit-check'),
+  stepNameNum: $('step-name-num'),
+  stepFoldersNum: $('step-folders-num'),
+  stepSheetNum: $('step-sheet-num'),
   doneCounts: $('done-counts'),
   doneObservations: $('done-observations'),
   doneSkipped: $('done-skipped'),
@@ -186,13 +206,13 @@ const TOGGLE_FIELDS = {
 const TOGGLE_LABELS = {
   // "structure" is about what the nest is ON, which is why it chooses the
   // location list. The material it is built FROM is a separate question.
-  structure: 'on a human-made structure',
-  bird: 'bird visible',
+  structure: 'On a human-made structure',
+  bird: 'Bird visible',
   // Stella's question is "are the parent birds actively feeding?", and the
   // column she confirmed is `provisioning` — which conventionally means
   // bringing food to the nest, a wider thing. The label carries both so the
   // definition travels with the name it is stored under.
-  provisioning: 'provisioning — actively feeding',
+  provisioning: 'Parent actively feeding',
 };
 // Both the letter and number binding of a toggle map to the same field.
 const TOGGLE_ACTIONS = {
@@ -216,7 +236,7 @@ const PICKERS = {
   // and chooses between two shorter lists, so a tree is never offered as a
   // man-made place and the reviewer reads seven terms instead of fourteen.
   nest_location: {
-    label: 'location',
+    label: 'location', title: 'Location',
     options: () => locationOptions(toggleOn('structure')),
     multi: false, key: 'pick_location', numKey: 'pick_location_num',
     // Typed terms are remembered against the list that was showing, so a
@@ -225,7 +245,7 @@ const PICKERS = {
                                          : 'nest_location_natural'),
   },
   substrate: {
-    label: 'substrate',
+    label: 'substrate', title: 'Substrate',
     options: SUBSTRATE_OPTIONS, multi: true,
     key: 'pick_substrate', numKey: 'pick_substrate_num',
   },
@@ -240,7 +260,7 @@ const PICKERS = {
   // format had to change, because the cell was already being written through
   // joinTerms.
   anthropogenic_material: {
-    label: 'man-made material',
+    label: 'man-made material', title: 'Man-made material',
     options: ANTHROPOGENIC_OPTIONS, multi: true,
     key: 'pick_anthropogenic', numKey: 'pick_anthropogenic_num',
   },
@@ -248,7 +268,7 @@ const PICKERS = {
   // only exists once provisioning says yes. Multi-select: one image can show
   // more than one item.
   prey_group: {
-    label: 'prey', options: PREY_OPTIONS, multi: true,
+    label: 'prey', title: 'Prey', options: PREY_OPTIONS, multi: true,
     key: 'pick_prey', numKey: 'pick_prey_num',
     shownWhen: () => toggleOn('provisioning'),
   },
@@ -293,7 +313,7 @@ const PICKER_ACTIONS = Object.fromEntries(PICKER_NAMES.flatMap(
 const ESCAPES_COUNT_BOX = new Set(['nest_yes', 'nest_no', 'forward', 'back']);
 
 const COUNTER_FIELDS = { eggs: 'egg_count', chicks: 'chick_count' };
-const COUNTER_LABELS = { eggs: 'eggs', chicks: 'chicks' };
+const COUNTER_LABELS = { eggs: 'Eggs', chicks: 'Chicks' };
 // Letter and number bindings both focus the same count box.
 const COUNTER_ACTIONS = {
   count_eggs: 'eggs', count_eggs_num: 'eggs',
@@ -330,7 +350,34 @@ const state = {
 // ------------------------------------------------------------------ screens
 function show(name) {
   for (const [key, node] of Object.entries(el.screens)) node.hidden = key !== name;
+  // One report control for the whole app. On the label screen it sits in the
+  // header with the other file-level controls, where it covers nothing; on
+  // every other screen it goes back to its fixed spot at the bottom.
+  const home = { label: el.barReportSlot, welcome: $('welcome-report-slot'),
+                 done: $('done-report-slot') }[name] ?? document.body;
+  if (el.reportOpen && home && el.reportOpen.parentNode !== home) home.append(el.reportOpen);
 }
+
+/**
+ * Fill one row of the panel: the key it answers to, what the question is, and
+ * what is recorded. Every control in the panel is drawn by this, so they all
+ * read the same way — the answer on the right, in plain words, rather than a
+ * coloured state you have to decode.
+ */
+function fillRow(node, { key, label, value = '', tone = 'set', keyTitle = '' }) {
+  node.textContent = '';
+  const kbd = Object.assign(document.createElement('kbd'), { textContent: key });
+  if (keyTitle) kbd.title = keyTitle;
+  const name = Object.assign(document.createElement('span'),
+    { className: 'row-label', textContent: label });
+  node.append(kbd, name);
+  if (value !== null) {
+    node.append(Object.assign(document.createElement('span'),
+      { className: `row-value ${tone}`, textContent: value }));
+  }
+}
+const bothKeys = (letter, number) =>
+  `${keyDisplay(state.keys[letter])} or ${keyDisplay(state.keys[number])}`;
 
 function showError(node, message) {
   node.textContent = message;
@@ -370,6 +417,7 @@ async function startDevMode(url) {
 
 // ------------------------------------------------------------------ welcome
 async function initWelcome() {
+  show('welcome'); // already showing; this puts the report control in its footer
   el.version.textContent = BUILD.startsWith('__') ? VERSION : `${VERSION} (${BUILD})`;
   if (el.devBadge) el.devBadge.hidden = !IS_DEV;
   // The basic sorter is a separate tool at basic/, offered on every copy.
@@ -379,6 +427,8 @@ async function initWelcome() {
   }
   el.reviewer.value = getReviewer();
   el.reviewer.addEventListener('change', () => setReviewer(el.reviewer.value));
+  el.reviewer.addEventListener('input', renderSteps);
+  renderSteps();
 
   const devFile = new URLSearchParams(location.search).get('dev');
   if (devFile) {
@@ -397,8 +447,7 @@ async function initWelcome() {
   }
   await restoreAutosave();
   await renderSubmitTarget();
-  await refreshExportList();
-  await refreshResumeList();
+  await refreshSheets();
 }
 
 // ------------------------------------------------------- submit destination
@@ -411,18 +460,39 @@ async function initWelcome() {
  * only the folder's leaf name, so two folders of the same name in different
  * places look identical here.
  */
+// What the welcome steps know about the two folders, for their check marks.
+const folderNames = { local: null, onedrive: null };
+
+/**
+ * The welcome screen's step numbers turn into ticks as each is done, so a
+ * returning reviewer can see at a glance that only step 3 is left. The local
+ * folder is optional, so the folders step is done once OneDrive is set.
+ */
+function renderSteps() {
+  if (!el.stepNameNum) return;
+  const mark = (node, done, n) => {
+    node.dataset.state = done ? 'done' : 'todo';
+    node.textContent = done ? '✓' : String(n);
+  };
+  mark(el.stepNameNum, el.reviewer.value.trim() !== '', 1);
+  mark(el.stepFoldersNum, Boolean(folderNames.onedrive), 2);
+  el.stepSheetNum.dataset.state = 'todo';
+}
+
 async function renderSubmitTarget() {
   const stored = await Folder.restore().catch(() => null);
   const name = stored instanceof Folder ? stored.name : stored?.folder?.name ?? null;
+  folderNames.onedrive = name;
+  renderSteps();
 
   // The welcome card carries its own buttons, so its line is state only.
   if (el.submitStatus) {
     el.submitStatus.textContent = '';
     if (name) {
-      el.submitStatus.append('Sending finished work to ', quoted(name), '.');
+      el.submitStatus.append(quoted(name));
       el.onedriveChoose.textContent = 'Change folder';
     } else {
-      el.submitStatus.append(notSet('Not set up'), " — finished work won't reach the team yet.");
+      el.submitStatus.append(notSet('Not set'), " — finished work won't reach the team yet");
       el.onedriveChoose.textContent = 'Choose OneDrive folder…';
     }
   }
@@ -431,10 +501,10 @@ async function renderSubmitTarget() {
   if (el.submitTarget) {
     el.submitTarget.textContent = '';
     if (name) {
-      el.submitTarget.append('OneDrive folder: ', quoted(name), ' ');
+      el.submitTarget.append(quoted(name), ' — check this is your own folder ');
       el.submitTarget.append(smallButton('Change', changeSubmitFolder));
     } else {
-      el.submitTarget.append('OneDrive folder: ', notSet('not set up yet'),
+      el.submitTarget.append(notSet('not set up yet'),
                              " — you'll choose it the first time. ");
     }
     el.submitTarget.append(
@@ -496,6 +566,8 @@ async function restoreAutosave() {
 function renderAutosaveStatus(pending = null) {
   if (!el.autosaveStatus) return;
   el.autosaveStatus.textContent = '';
+  folderNames.local = pending ? null : state.autosave?.name ?? null;
+  renderSteps();
 
   if (pending?.needsPermission) {
     el.autosaveStatus.append(quoted(pending.name), ' needs permission again.');
@@ -507,12 +579,12 @@ function renderAutosaveStatus(pending = null) {
   delete el.autosaveChoose.dataset.reconnect;
 
   if (state.autosave) {
-    el.autosaveStatus.append('Saving to ', quoted(state.autosave.name), ' as you label.');
+    el.autosaveStatus.append(quoted(state.autosave.name));
     el.autosaveChoose.textContent = 'Change folder';
     el.autosaveOff.hidden = false;
     return;
   }
-  el.autosaveStatus.append(notSet('Not set'), ' — work is kept in this browser only.');
+  el.autosaveStatus.append(notSet('Not set'), ' — work is kept in this browser only');
   el.autosaveChoose.textContent = 'Choose local folder…';
   el.autosaveOff.hidden = true;
 }
@@ -586,31 +658,64 @@ el.openExport.addEventListener('click', async () => {
 });
 
 /**
- * The exports waiting in the OneDrive folder — where the spreadsheets to review
- * now come from, rather than each researcher's Downloads. Silent when there is
- * no folder yet or nothing in it; "Open a spreadsheet…" still covers a file
- * from anywhere.
+ * Step 3's one list of spreadsheets: what is waiting in the OneDrive folder —
+ * where the spreadsheets to review come from — and what has work in progress
+ * on this computer. A file in both appears once, as in progress. In-progress
+ * files come first, newest first, because carrying on is the usual case.
+ * Silent when there is nothing; "Open a spreadsheet…" covers a file from
+ * anywhere and becomes the main button then.
  */
-async function refreshExportList() {
-  let entries = [];
+async function refreshSheets() {
+  let exports = [];
+  let progress = [];
   try {
     const stored = await Folder.restore();
-    if (stored instanceof Folder) entries = await stored.listExports();
+    if (stored instanceof Folder) exports = await stored.listExports();
   } catch { /* no access yet, or the folder went away — the picker still works */ }
+  try {
+    progress = await Progress.list();
+  } catch { /* private mode, blocked storage — just offer the picker */ }
 
-  el.exportsBlock.hidden = entries.length === 0;
+  const byName = new Map(progress.map(entry => [entry.inputName, entry]));
+  const items = [];
+  for (const entry of [...progress].sort((a, b) => b.updatedAt - a.updatedAt)) {
+    const exp = exports.find(e => e.name === entry.inputName);
+    items.push({ name: entry.inputName, progress: entry, open: () => resumeEntry(entry), exp });
+  }
+  for (const exp of exports) {
+    if (byName.has(exp.name)) continue;
+    items.push({
+      name: exp.name, progress: null,
+      open: async () => {
+        await ExportHandles.save(exp.name, exp.handle).catch(() => {});
+        await beginLabeling(exp.handle, exp.name);
+      },
+    });
+  }
+
+  el.exportsBlock.hidden = items.length === 0;
+  el.resumeBlock.hidden = true;
   el.exportsList.textContent = '';
-  for (const entry of entries) {
+  el.openExport.className = items.length ? '' : 'primary';
+  el.openExport.textContent = items.length ? 'Open a file from somewhere else…' : 'Open a spreadsheet…';
+  for (const item of items) {
     const li = document.createElement('li');
     const button = document.createElement('button');
-    const name = document.createElement('span');
-    name.textContent = entry.name;
-    button.append(name);
+    const name = Object.assign(document.createElement('span'), { textContent: item.name });
+    const meta = document.createElement('span');
+    meta.className = 'sheet-meta';
+    if (item.progress) {
+      const rows = Math.max(0, item.progress.labeledText.split('\r\n').length - 2);
+      meta.dataset.state = 'progress';
+      meta.textContent = `in progress · ${rows} labeled · ${relativeTime(item.progress.updatedAt)}`;
+    } else {
+      meta.textContent = 'not started';
+    }
+    button.append(name, meta);
     button.addEventListener('click', async () => {
       el.welcomeError.hidden = true;
       try {
-        await ExportHandles.save(entry.name, entry.handle).catch(() => {});
-        await beginLabeling(entry.handle, entry.name);
+        await item.open();
       } catch (err) {
         showError(el.welcomeError, err.message);
       }
@@ -619,30 +724,9 @@ async function refreshExportList() {
     el.exportsList.append(li);
   }
 }
-
-/** Spreadsheets with unfinished work saved in this browser. */
-async function refreshResumeList() {
-  let entries = [];
-  try {
-    entries = await Progress.list();
-  } catch { /* private mode, blocked storage — just offer the picker */ }
-  el.resumeBlock.hidden = entries.length === 0;
-  el.fileList.textContent = '';
-  for (const entry of entries) {
-    const li = document.createElement('li');
-    const button = document.createElement('button');
-    const name = document.createElement('span');
-    name.textContent = entry.inputName;
-    const meta = document.createElement('span');
-    meta.className = 'meta';
-    const rows = Math.max(0, entry.labeledText.split('\r\n').length - 2);
-    meta.textContent = `${rows} labeled · ${relativeTime(entry.updatedAt)}`;
-    button.append(name, meta);
-    button.addEventListener('click', () => resumeEntry(entry));
-    li.append(button);
-    el.fileList.append(li);
-  }
-}
+// Both names are kept: each is called where one of the two sources changes.
+const refreshExportList = refreshSheets;
+const refreshResumeList = refreshSheets;
 
 function relativeTime(ms) {
   const mins = Math.round((Date.now() - ms) / 60000);
@@ -752,7 +836,9 @@ function alertBanner(message) {
   bannerTimer = setTimeout(resetNotesLabel, 12000);
 }
 function resetNotesLabel() {
-  el.notesLabel.textContent = `Notes  (click to edit · ${keyDisplay(state.keys.notes)} to return)`;
+  el.notesLabel.textContent = '';
+  el.notesLabel.append('Notes ', Object.assign(document.createElement('kbd'),
+    { textContent: keyDisplay(state.keys.notes) }));
   el.notesLabel.style.color = '';
 }
 
@@ -847,6 +933,7 @@ function notePace() {
 function setToggle(field, on) {
   const node = el.toggles[field];
   node.setAttribute('aria-pressed', String(on));
+  renderToggleLabel(field); // the row says the answer, so it changes with it
 }
 const toggleOn = field => el.toggles[field].getAttribute('aria-pressed') === 'true';
 
@@ -927,33 +1014,32 @@ function refreshCounter(field) {
 
 function renderCounterLabels() {
   for (const field of Object.keys(COUNTER_FIELDS)) {
-    const letter = keyDisplay(state.keys[`count_${field}`]);
-    const number = keyDisplay(state.keys[`count_${field}_num`]);
     const label = el.counters[field].box.querySelector('.counter-label');
-    label.textContent = '';
-    label.append(
-      COUNTER_LABELS[field] + '  ',
-      Object.assign(document.createElement('span'),
-        { className: 'key', textContent: `(${letter}/${number})` }));
+    // The count box is its own value, so the row gets no value text.
+    fillRow(label, {
+      key: keyDisplay(state.keys[`count_${field}`]),
+      keyTitle: bothKeys(`count_${field}`, `count_${field}_num`),
+      label: COUNTER_LABELS[field], value: null,
+    });
   }
 }
 
+function renderToggleLabel(field) {
+  // While the location list is open, the arrows answer structure too — and
+  // saying so matters, because a panel that names a key it has just disabled
+  // is how somebody presses it and records a location they never chose.
+  const listOpen = field === 'structure' && state.openPicker === 'nest_location';
+  const on = toggleOn(field);
+  fillRow(el.toggles[field], {
+    key: listOpen ? '←→' : keyDisplay(state.keys[`toggle_${field}`]),
+    keyTitle: bothKeys(`toggle_${field}`, `toggle_${field}_num`),
+    label: TOGGLE_LABELS[field],
+    value: on ? 'Yes' : 'No', tone: on ? 'set' : 'off',
+  });
+}
+
 function renderToggleLabels() {
-  for (const field of Object.keys(TOGGLE_FIELDS)) {
-    const letter = keyDisplay(state.keys[`toggle_${field}`]);
-    const number = keyDisplay(state.keys[`toggle_${field}_num`]);
-    // While the location list is open, the arrows answer structure too — and
-    // saying so matters, because a panel that names a key it has just
-    // disabled is how somebody presses it and records a location they never
-    // chose.
-    const keys = field === 'structure' && state.openPicker === 'nest_location'
-      ? '←→' : `${letter}/${number}`;
-    el.toggles[field].textContent = '';
-    el.toggles[field].append(
-      TOGGLE_LABELS[field] + '  ',
-      Object.assign(document.createElement('span'),
-        { className: 'key', textContent: `(${keys})` }));
-  }
+  for (const field of Object.keys(TOGGLE_FIELDS)) renderToggleLabel(field);
 }
 
 /**
@@ -965,13 +1051,14 @@ function renderProgressReadout() {
   const total = state.catalog.rows.length;
   const stats = state.catalog.stats();
   el.progress.textContent =
-    `[${state.idx + 1} / ${total}]   reviewed ${stats.reviewed}` +
-    (state.reviewingSkipped ? '   ·   reviewing skipped' : '');
+    `${state.idx + 1} of ${total} · ${stats.reviewed} reviewed` +
+    (state.reviewingSkipped ? ' · reviewing skipped' : '');
   renderProgress(stats, total);
 }
 
 function showNestDetails(row) {
-  const isNest = (row?.nest_label ?? '') === 'yes';
+  const label = row?.nest_label ?? '';
+  const isNest = label === 'yes';
   // Also shown for an asset that has inherited its nest's answers but has not
   // been decided yet. The values are already sitting in the controls; keeping
   // the panel shut until the decision meant the reviewer could not see what
@@ -979,19 +1066,43 @@ function showNestDetails(row) {
   // happened at all. Nothing is recorded by showing it.
   const show = isNest || Boolean(state.carriedFrom);
   el.nestDetails.hidden = !show;
+  renderDetailsEmpty(label, show);
   if (show) {
     const missing = missingRequired();
+    el.detailsHint.dataset.tone = missing.length ? 'needed' : 'done';
     el.detailsHint.textContent = missing.length
       ? `${missing.map(n => PICKERS[n].label).join(' and ')} still needed`
       : state.carriedFrom
         ? `filled in from nest ${state.carriedFrom} — check the counts, then `
           + `${keyDisplay(state.keys.nest_yes)} to `
           + `${isNest ? 'save and move on' : 'confirm and move on'}`
-        : `${keyDisplay(state.keys.nest_yes)} again to save and move on`;
+        : `required done · ${keyDisplay(state.keys.nest_yes)} for the next item`;
     renderPickerButtons();
     renderConditionalPickers();
     renderChickStage();
   }
+}
+
+/** What the panel says where there are no details to give. */
+function renderDetailsEmpty(label, detailsShown) {
+  el.detailsEmpty.hidden = detailsShown;
+  if (detailsShown) return;
+  const yes = keyDisplay(state.keys.nest_yes);
+  const no = keyDisplay(state.keys.nest_no);
+  const next = keyDisplay(state.keys.forward);
+  const [title, body] = label === 'no'
+    ? ['No nest — nothing else to record',
+       `Nest details only apply to nests. ${yes} changes this to yes; ${next} moves on.`]
+    : label === SKIPPED
+      ? ['Skipped', `${yes} if there is a nest, ${no} if not.`]
+      : ['', `${yes} if there is a nest — its details open here. ${no} if not.`];
+  el.detailsEmpty.textContent = '';
+  if (title) {
+    el.detailsEmpty.append(Object.assign(document.createElement('div'),
+      { className: 'empty-title', textContent: title }));
+  }
+  el.detailsEmpty.append(Object.assign(document.createElement('div'),
+    { className: 'empty-body', textContent: body }));
 }
 
 
@@ -1024,20 +1135,21 @@ function pickValue(name) {
 }
 
 function renderPickerButton(name) {
-  const { label } = PICKERS[name];
+  const { title } = PICKERS[name];
   const node = el.pickers[name];
   const value = pickValue(name);
   const required = REQUIRED_PICKERS.includes(name);
   node.wrap.dataset.empty = String(value === '');
-  node.button.textContent = '';
-  node.button.append(
-    value ? `${label}: ${value}  `
-          : (required ? `${label} — REQUIRED  ` : `${label}  `),
-    Object.assign(document.createElement('span'), {
-      className: 'key',
-      textContent: `(${keyDisplay(state.keys[PICKERS[name].key])}`
-        + `/${keyDisplay(state.keys[PICKERS[name].numKey])})`,
-    }));
+  fillRow(node.button, {
+    key: keyDisplay(state.keys[PICKERS[name].key]),
+    keyTitle: bothKeys(PICKERS[name].key, PICKERS[name].numKey),
+    label: title,
+    // Empty and optional is a normal answer, so it reads as quiet rather than
+    // as an error; only a required one that is still empty asks for attention.
+    value: value || (required ? 'Required' : '—'),
+    tone: value ? 'set' : (required ? 'needed' : 'off'),
+  });
+  node.button.title = value;
 }
 
 function renderPickerButtons() {
@@ -1054,6 +1166,11 @@ function renderConditionalPickers() {
   for (const name of PICKER_NAMES) {
     const shown = PICKERS[name].shownWhen?.() ?? true;
     el.pickers[name].wrap.hidden = !shown;
+    if (name === 'prey_group') {
+      el.preyNote.hidden = shown;
+      el.preyNote.textContent = shown ? ''
+        : `Prey (${keyDisplay(state.keys.pick_prey)}) appears once feeding is yes`;
+    }
     if (!shown && state.picks[name].length) {
       state.picks[name] = [];
       renderPickerButton(name);
@@ -1085,16 +1202,13 @@ function renderChickStage() {
   el.chickStage.hidden = !counted;
   if (!counted && state.chickStage) setChickStage('');
   el.chickStage.dataset.empty = String(state.chickStage === '');
-  el.chickStage.textContent = '';
-  el.chickStage.append(
-    state.chickStage
-      ? `chick stage: ${CHICK_STAGE_TEXT[state.chickStage]}  `
-      : 'chick stage  ',
-    Object.assign(document.createElement('span'), {
-      className: 'key',
-      textContent: `(${keyDisplay(state.keys.cycle_chick_stage)}`
-        + `/${keyDisplay(state.keys.cycle_chick_stage_num)})`,
-    }));
+  fillRow(el.chickStage, {
+    key: keyDisplay(state.keys.cycle_chick_stage),
+    keyTitle: bothKeys('cycle_chick_stage', 'cycle_chick_stage_num'),
+    label: 'Chick stage',
+    value: state.chickStage ? CHICK_STAGE_TEXT[state.chickStage] : '—',
+    tone: state.chickStage ? 'set' : 'off',
+  });
 }
 
 /**
@@ -1162,8 +1276,28 @@ function openPicker(name) {
   node.filter.value = '';
   state.pickerCursor = -1;
   renderPickerList();
+  positionPop(node);
   node.filter.focus();
 }
+
+/**
+ * The list opens beside the panel, over the edge of the photo, rather than
+ * inside the panel where it would push the other questions down. Placed by
+ * hand because the panel scrolls, and a list inside a scrolling box is cut off
+ * at its edge.
+ */
+function positionPop(node) {
+  const panel = node.wrap.closest('.panel');
+  const anchor = node.button.getBoundingClientRect();
+  const left = panel ? panel.getBoundingClientRect().left : anchor.left;
+  node.pop.style.right = `${Math.max(8, window.innerWidth - left + 10)}px`;
+  const height = node.pop.offsetHeight;
+  const top = Math.min(anchor.top - 8, window.innerHeight - height - 12);
+  node.pop.style.top = `${Math.max(12, top)}px`;
+}
+window.addEventListener('resize', () => {
+  if (state.openPicker) positionPop(el.pickers[state.openPicker]);
+});
 
 function closePicker() {
   const name = state.openPicker;
@@ -1407,9 +1541,10 @@ function updateChip(row) {
   // they have seen this nest wants to know what it is already called.
   const others = row.nest_id ? state.catalog.nestGroup(row.nest_id).length - 1 : 0;
   el.nestCode.textContent = row.nest_id
-    ? `nest ${row.nest_id}${others > 0 ? ` · with ${others} more` : ''}`
+    ? `Nest ${row.nest_id}${others > 0 ? ` · +${others}` : ''}`
       + (state.carriedFrom ? ' · answers ready' : '')
     : '';
+  el.nestCode.title = others > 0 ? `grouped with ${others} other item(s)` : '';
   const label = row.nest_label ?? '';
   el.nestYes.setAttribute('aria-pressed', String(label === 'yes'));
   el.nestNo.setAttribute('aria-pressed', String(label === 'no'));
@@ -1418,61 +1553,93 @@ function updateChip(row) {
 
 /** Labels on the nest buttons follow whatever the keys are bound to. */
 function renderNestLabels() {
-  el.nestYes.textContent = `nest YES ✓  (${keyDisplay(state.keys.nest_yes)})`;
-  el.nestNo.textContent = `nest NO ✗  (${keyDisplay(state.keys.nest_no)})`;
+  const kbd = key => Object.assign(document.createElement('kbd'), { textContent: key });
+  el.nestNo.textContent = '';
+  el.nestNo.append(kbd(keyDisplay(state.keys.nest_no)), ' No');
+  el.nestYes.textContent = '';
+  el.nestYes.append('Yes ', kbd(keyDisplay(state.keys.nest_yes)));
+  el.decideHint.textContent = '';
+  el.decideHint.append(kbd(keyDisplay(state.keys.forward)), ' skip  ',
+                       kbd(keyDisplay(state.keys.back)), ' back');
 }
 
+// Whether the full record is showing. Kept across items: someone who wants it
+// open wants it open for the whole file, not re-opened on every photo.
+let metaOpen = false;
+
+const outLink = (href, text) => Object.assign(document.createElement('a'),
+  { href, textContent: text, target: '_blank', rel: 'noopener noreferrer' });
+
+/**
+ * One line under the photo with what identifies the asset, and the rest of the
+ * record one click away. Recordist, date, place and checklist stay on the line
+ * because that is how a reviewer recognises a nest they have seen before: the
+ * same person, out on the same day, on the same list. The free-text notes
+ * always show too — they are often the one line that says whether it is a nest.
+ */
 function renderMeta(row) {
   const mlId = row[CATALOG_KEY];
   el.meta.textContent = '';
-  const head = document.createElement('div');
-  const strong = document.createElement('b');
-  strong.textContent = `ML ${mlId}`;
-  const link = document.createElement('a');
-  link.href = assetPageUrl(mlId);
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  link.textContent = assetPageUrl(mlId);
-  head.append(strong, ' · ', link);
-  el.meta.append(head);
 
-  // Recordist, date and checklist sit together, because that is how a
-  // reviewer recognises a nest they have seen before: the same person, out
-  // on the same day, on the same list. The checklist is a link — one click
-  // is the whole outing, which is worth more than the S-number itself.
-  const inline = document.createElement('div');
-  for (const key of ['Format', 'Caption', 'Behaviors',
-                     'Recordist', 'Recordist 2', 'Date', 'eBird Checklist ID',
-                     'Locality', 'Asset Tags']) {
-    if (!row[key]) continue;          // every field shows only when present
-    const b = document.createElement('b');
-    if (key === 'eBird Checklist ID') {
-      b.textContent = 'Checklist: ';
-      const a = document.createElement('a');
-      a.href = checklistUrl(row[key]);
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      a.textContent = row[key];
-      inline.append(b, a, `   `);
-      continue;
-    }
-    b.textContent = `${key}: `;
-    inline.append(b, `${row[key]}   `);
+  const line = document.createElement('div');
+  line.className = 'meta-line';
+  const ml = outLink(assetPageUrl(mlId), `ML ${mlId}`);
+  ml.className = 'meta-id';
+  ml.title = assetPageUrl(mlId);
+  line.append(ml);
+  for (const key of ['Recordist', 'Date', 'Locality']) {
+    if (row[key]) line.append(Object.assign(document.createElement('span'),
+      { textContent: row[key], title: key }));
   }
-  if (inline.childNodes.length) el.meta.append(inline);
+  if (row['eBird Checklist ID']) {
+    const a = outLink(checklistUrl(row['eBird Checklist ID']), 'checklist');
+    a.title = `eBird checklist ${row['eBird Checklist ID']}`;
+    line.append(a);
+  }
+  line.append(Object.assign(document.createElement('span'), { className: 'spacer' }));
+
+  const more = document.createElement('div');
+  more.className = 'meta-more';
+  for (const key of ['Format', 'Caption', 'Behaviors', 'Recordist 2',
+                     'eBird Checklist ID', 'Asset Tags']) {
+    if (!row[key]) continue;          // every field shows only when present
+    const cell = document.createElement('div');
+    cell.append(Object.assign(document.createElement('b'), { textContent: key }),
+                Object.assign(document.createElement('span'), { textContent: row[key] }));
+    more.append(cell);
+  }
+  more.hidden = !metaOpen;
+  if (more.childNodes.length) {
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'link-btn';
+    toggle.setAttribute('aria-expanded', String(metaOpen));
+    toggle.textContent = metaOpen ? 'Less ▴' : 'All details ▾';
+    toggle.addEventListener('click', event => {
+      metaOpen = !metaOpen;
+      more.hidden = !metaOpen;
+      toggle.setAttribute('aria-expanded', String(metaOpen));
+      toggle.textContent = metaOpen ? 'Less ▴' : 'All details ▾';
+      if (fromPointer(event)) toggle.blur(); // arrows back to the label loop
+    });
+    line.append(toggle);
+  }
+  el.meta.append(line);
+  if (more.childNodes.length) el.meta.append(more);
 
   for (const key of ['Observation Details', 'Media notes']) { // each on its own line
     if (!row[key]) continue;
-    const line = document.createElement('div');
+    const note = document.createElement('div');
+    note.className = 'meta-note';
     const b = document.createElement('b');
     b.textContent = `${key}: `;
-    line.append(b, row[key]);
-    el.meta.append(line);
+    note.append(b, row[key]);
+    el.meta.append(note);
     // Both free-text fields, not just one. Media notes was the field Stella
     // named, but the eBirders' own words land in Observation Details three
     // times as often — translating one and not the other meant the note she
     // was actually looking at stayed in Spanish.
-    offerTranslation(line, b, row[key], mlId, key);
+    offerTranslation(note, b, row[key], mlId, key);
   }
 }
 
@@ -1597,43 +1764,72 @@ async function offerTranslation(line, label, text, mlId, field) {
   }
 }
 
+/**
+ * The shortcuts sheet, grouped the way the panel is so it can be read straight
+ * across. Rebuilt from the live bindings every time, so it is right after a key
+ * is changed in Preferences. Also keeps the zoom cue on the photo current.
+ */
 function renderLegend() {
   const k = state.keys;
-  const parts = [
-    [keyDisplay(k.nest_yes), 'YES'], [keyDisplay(k.nest_no), 'NO'],
-    [keyDisplay(k.forward), 'next'], [keyDisplay(k.back), 'back'],
-    [keyDisplay(k.notes), 'notes'],
-    // Same order as the panel itself, so the legend can be read straight
-    // across rather than hunted through.
-    [`${keyDisplay(k.toggle_structure)}/${keyDisplay(k.toggle_structure_num)}`, 'structure'],
-    [`${keyDisplay(k.pick_location)}/${keyDisplay(k.pick_location_num)}`, 'location'],
-    [`${keyDisplay(k.pick_substrate)}/${keyDisplay(k.pick_substrate_num)}`, 'substrate'],
-    [`${keyDisplay(k.pick_anthropogenic)}/${keyDisplay(k.pick_anthropogenic_num)}`, 'anthro'],
-    [`${keyDisplay(k.toggle_bird)}/${keyDisplay(k.toggle_bird_num)}`, 'bird'],
-    [`${keyDisplay(k.count_eggs)}/${keyDisplay(k.count_eggs_num)}`, 'eggs'],
-    [`${keyDisplay(k.count_chicks)}/${keyDisplay(k.count_chicks_num)}`, 'chicks'],
-    [`${keyDisplay(k.cycle_chick_stage)}/${keyDisplay(k.cycle_chick_stage_num)}`,
-     'chick stage'],
-    [`${keyDisplay(k.toggle_provisioning)}/${keyDisplay(k.toggle_provisioning_num)}`,
-     'feeding'],
-    [`${keyDisplay(k.pick_prey)}/${keyDisplay(k.pick_prey_num)}`, 'prey'],
-    [keyDisplay(k.zoom), state.zoomed ? 'zoom out' : 'zoom in'],
-    [keyDisplay(k.jump), 'jump to…'],
-    [keyDisplay(k.close), 'close file'],
+  const d = keyDisplay;
+  const pair = (a, b) => [d(k[a]), d(k[b])];
+  const groups = [
+    ['Decide', [
+      [[d(k.nest_yes)], 'Nest yes — opens the details'],
+      [[d(k.nest_no)], 'No nest — save and next'],
+      [[d(k.forward)], 'Next (records skip if undecided)'],
+      [[d(k.back)], 'Previous item'],
+    ]],
+    ['Where · built from', [
+      [pair('toggle_structure', 'toggle_structure_num'), 'On a human-made structure'],
+      [pair('pick_location', 'pick_location_num'), 'Location'],
+      [pair('pick_substrate', 'pick_substrate_num'), 'Substrate'],
+      [pair('pick_anthropogenic', 'pick_anthropogenic_num'), 'Man-made material'],
+    ]],
+    ['In the nest · feeding', [
+      [pair('toggle_bird', 'toggle_bird_num'), 'Bird visible'],
+      [pair('count_eggs', 'count_eggs_num'), 'Eggs'],
+      [pair('count_chicks', 'count_chicks_num'), 'Chicks'],
+      [pair('cycle_chick_stage', 'cycle_chick_stage_num'), 'Chick stage'],
+      [pair('toggle_provisioning', 'toggle_provisioning_num'), 'Parent feeding'],
+      [pair('pick_prey', 'pick_prey_num'), 'Prey'],
+    ]],
+    ['Everything else', [
+      [[d(k.zoom)], state.zoomed ? 'Zoom out' : 'Zoom photo'],
+      [[d(k.jump)], 'Jump to an item'],
+      [[d(k.notes)], 'Notes'],
+      [['Tab'], 'Move through the details'],
+      [[d(k.close)], 'Close file'],
+      [['?'], 'This sheet'],
+    ]],
   ];
   el.legend.textContent = '';
-  for (const [key, label] of parts) {
-    const span = document.createElement('span');
-    const kbd = document.createElement('kbd');
-    kbd.textContent = key;
-    span.append(kbd, ' ' + label);
-    el.legend.append(span);
+  for (const [title, items] of groups) {
+    const col = document.createElement('div');
+    col.append(Object.assign(document.createElement('div'),
+      { className: 'grp', textContent: title }));
+    for (const [keys, label] of items) {
+      const line = document.createElement('div');
+      line.className = 'shortcut';
+      const ks = document.createElement('span');
+      ks.className = 'shortcut-keys';
+      for (const key of keys) ks.append(Object.assign(document.createElement('kbd'), { textContent: key }));
+      line.append(ks, Object.assign(document.createElement('span'), { textContent: label }));
+      col.append(line);
+    }
+    el.legend.append(col);
   }
-  if (state.catalog?.rows[state.idx]?.Format === 'Video') {
-    const span = document.createElement('span');
-    span.textContent = '· click video to play/pause';
-    el.legend.append(span);
+  if (el.zoomHint) {
+    const video = state.catalog?.rows[state.idx]?.Format === 'Video';
+    el.zoomHint.textContent = '';
+    el.zoomHint.append(Object.assign(document.createElement('kbd'), { textContent: d(k.zoom) }),
+      state.zoomed ? ' zoom out' : ' zoom', video ? ' · click to play/pause' : '');
   }
+}
+
+function openShortcuts() {
+  renderLegend();
+  if (!el.shortcuts.open) el.shortcuts.showModal();
 }
 
 // -------------------------------------------------------------------- media
@@ -1961,8 +2157,7 @@ async function closeFile() {
   stopVideo();
   document.title = 'bird-swipe';
   show('welcome');
-  await refreshExportList();
-  await refreshResumeList();
+  await refreshSheets();
 }
 
 // -------------------------------------------------------------------- done
@@ -1972,34 +2167,61 @@ function showDone() {
   show('done');
   document.title = 'bird-swipe · done';
   const s = state.catalog.stats();
-  el.doneTitle.textContent = `All ${s.total} assets reviewed 🎉`;
-  el.doneCounts.textContent =
-    `nest yes: ${s.yes}   ·   nest no: ${s.no}   ·   skipped: ${s.skipped}`;
-  el.doneObservations.textContent =
-    `human-made structure: ${s.structure}   ·   anthropogenic: ${s.anthropogenic}` +
-    `   ·   bird visible: ${s.birds}   ·   provisioning: ${s.provisioning}` +
-    `   ·   substrate recorded: ${s.substrates}` +
-    `   ·   location recorded: ${s.locations}` +
-    `   ·   images with eggs: ${s.eggs} (${s.eggTotal} counted)` +
-    `   ·   images with chicks: ${s.chicks} (${s.chickTotal} counted)`;
+  el.doneFile.textContent = state.inputName ?? '';
+  el.doneTitle.textContent = `All ${s.total} items reviewed`;
+  el.doneYes.textContent = String(s.yes);
+  el.doneNo.textContent = String(s.no);
+  el.doneSkip.textContent = String(s.skipped);
+  el.doneSkipTile.dataset.state = s.skipped ? 'needed' : 'none';
+  el.doneCounts.textContent = `nest yes: ${s.yes} · nest no: ${s.no} · skipped: ${s.skipped}`;
+
+  // Every count the old summary gave, in one sentence about the nests.
+  const parts = [
+    `${s.locations} with location`, `${s.substrates} with substrate`,
+    `${s.eggs} with eggs (${s.eggTotal} counted)`,
+    `${s.chicks} with chicks (${s.chickTotal} counted)`,
+    `${s.birds} with a bird visible`, `${s.provisioning} being fed`,
+    `${s.structure} on a human-made structure`,
+    `${s.anthropogenic} with man-made material`,
+  ];
+  el.doneObservations.textContent = `Recorded: ${parts.join(' · ')}`;
 
   el.doneSkipped.textContent = s.skipped
-    ? `${s.skipped} skipped — use the button below to review them.` : '';
+    ? `${s.skipped} skipped — review them before saving.` : '';
   el.reviewSkipped.hidden = !s.skipped;
-  el.reviewSkipped.textContent =
+  el.reviewSkipped.textContent = 'review them';
+  el.reviewSkipped.title =
     `Review ${s.skipped} skipped item${s.skipped === 1 ? '' : 's'}`;
 
   el.donePaths.textContent =
-    `${state.catalog.labeled.count()} completed entries · ${state.catalog.nest.count()} nests`;
+    `${state.catalog.labeled.count()} completed entries · ${state.catalog.nest.count()} nests in the nest file`;
   el.doneHint.textContent =
-    `Press ${keyDisplay(state.keys.back)} to revisit the last item, ` +
-    `or ${keyDisplay(state.keys.close)} to close this file.`;
+    `${keyDisplay(state.keys.back)} revisits the last item · ` +
+    `${keyDisplay(state.keys.close)} closes this file`;
   el.submitResult.hidden = true;
   el.submit.disabled = false;
   el.saveLocal.disabled = false;
   renderSubmitTarget();
   renderLocalTarget();
+  renderSaveChecks();
   state.writer?.flush();
+}
+
+// Which of the two saves has happened for the open file, for the done screen's
+// check marks. The local copy counts as saved while autosave is on, because it
+// is written as you label.
+const savedTo = { file: null, local: false, onedrive: false };
+
+function renderSaveChecks() {
+  if (savedTo.file !== state.inputName) Object.assign(savedTo,
+    { file: state.inputName, local: false, onedrive: false });
+  const mark = (node, done) => {
+    node.dataset.state = done ? 'done' : 'todo';
+    node.textContent = done ? '✓' : '';
+  };
+  mark(el.localCheck, savedTo.local || Boolean(state.autosave));
+  mark(el.submitCheck, savedTo.onedrive);
+  el.saveLocal.textContent = state.autosave ? 'Save again' : 'Save local…';
 }
 
 // -------------------------------------------------------------- saving out
@@ -2025,8 +2247,10 @@ async function saveLocal() {
     await state.writer?.flush();
     const written = await writeFinished(folder);
     showResult('info', `Saved locally to “${folder.name}”: ${written.join(' and ')}.`);
+    savedTo.local = true;
     renderAutosaveStatus();
     renderLocalTarget();
+    renderSaveChecks();
   } catch (err) {
     noteHandledError('save local failed', err);
     showResult('error', `Couldn't save locally: ${err.message}`);
@@ -2057,6 +2281,8 @@ async function saveToOneDrive() {
       `Saved to “${folder.name}”: ${written.join(' and ')}. ` +
       `OneDrive will sync it to the shared project shortly — open the folder ` +
       `online to confirm it arrived.`);
+    savedTo.onedrive = true;
+    renderSaveChecks();
     await renderSubmitTarget();
   } catch (err) {
     noteHandledError('save to OneDrive failed', err);
@@ -2098,13 +2324,13 @@ function renderLocalTarget() {
   if (state.autosave) {
     const strong = document.createElement('b');
     strong.textContent = `“${state.autosave.name}”`;
-    el.localTarget.append('Local folder: ', strong, ' — autosaved as you label.');
+    el.localTarget.append(strong, ' — saved as you label');
     return;
   }
   const none = document.createElement('span');
   none.className = 'none';
   none.textContent = 'not set yet';
-  el.localTarget.append('Local folder: ', none, " — you'll choose it the first time.");
+  el.localTarget.append(none, " — you'll choose it the first time");
 }
 
 // --- the OneDrive setup dialog ---
@@ -2343,7 +2569,7 @@ el.notes.addEventListener('keydown', event => {
 
 document.addEventListener('keydown', event => {
   if (el.prefs.open || el.jump.open || el.report.open || el.onedriveHelp.open
-      || el.dupes.open) return;
+      || el.dupes.open || el.shortcuts?.open) return;
   if (pickerOpen()) return; // the picker owns the keyboard while it is open
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   const target = event.target;
@@ -2354,6 +2580,14 @@ document.addEventListener('keydown', event => {
   // open the list and jump to the notes box at the same time.
   if (target instanceof HTMLButtonElement
       && (event.key === 'Enter' || event.key === ' ')) return;
+
+  // Not rebindable, on purpose: it is the way to find out what everything else
+  // is bound to, so it must not be one of the things you could lose.
+  if (event.key === '?' && state.catalog && state.idx < state.catalog.rows.length) {
+    event.preventDefault();
+    openShortcuts();
+    return;
+  }
 
   const action = actionForEvent(event, state.keys);
   if (!action) return;
@@ -2849,6 +3083,16 @@ for (const node of [el.reportDoing, el.reportWrong, el.reportRepeats]) {
   on(node, 'keydown', event => event.stopPropagation());
 }
 on(el.reportOpen, 'click', openReport);
+on(el.shortcutsOpen, 'click', event => {
+  openShortcuts();
+  if (fromPointer(event)) el.shortcutsOpen.blur();
+});
+on(el.shortcutsClose, 'click', () => el.shortcuts.close());
+on(el.shortcutsPrefs, 'click', () => { el.shortcuts.close(); openPrefs(); });
+on(el.shortcuts, 'keydown', event => {
+  if (event.key === '?') { event.preventDefault(); el.shortcuts.close(); }
+});
+on(el.closeFileBtn, 'click', () => { if (state.catalog) closeFile(); });
 on(el.reportClose, 'click', () => el.report.close());
 
 on(el.reportCopy, 'click', async () => {

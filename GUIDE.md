@@ -23,13 +23,14 @@ version.
    back to whoever made them.
 2. Set up your two folders — they're the next thing on the screen, because
    everything after this depends on them.
-3. The spreadsheets in your OneDrive folder are listed under **Spreadsheets in
-   your OneDrive folder**. Click one to start.
-   (**Open a spreadsheet…** still picks a file from anywhere, if you have one
-   that isn't in the folder yet.)
+3. Under **Pick a spreadsheet** you get one list: the spreadsheets in your
+   OneDrive folder, with any you've already started at the top, marked
+   **in progress**. Click one to start.
+   (**Open a file from somewhere else…** still picks a file from anywhere, if
+   you have one that isn't in the folder yet.)
 4. Label it. Your progress is saved as you go, so you can close the tab and come
-   back — the spreadsheet reappears under **In progress on this computer**.
-5. When you reach the end you get two buttons:
+   back — the spreadsheet stays at the top of the list, marked in progress.
+5. When you reach the end you get a short checklist with two saves:
    - **Save local** — writes the finished files into your local bird-swipe
      folder. Autosave has almost certainly done this already; this is the
      deliberate end-of-spreadsheet save.
@@ -37,22 +38,24 @@ version.
      which OneDrive then syncs up. Only finished work goes there — nothing
      half-labeled.
 
-   Do both. They're independent, and each says which folder it used.
+   Do both. They're independent; each says which folder it writes to and gets
+   a tick once it has. The local copy is ticked already if autosave is on.
 
 The browser asks permission the first time you pick the folder. Choose **Allow
 on every visit** so later submissions are one click.
 
 ### The two folders
 
-The welcome screen shows a card for each, side by side. **Set up both.**
+Step 2 on the welcome screen has a row for each. **Set up both.** The step
+number turns into a tick once your OneDrive folder is set.
 
 **Local folder** — a copy on this computer, written as you label. Without one,
 your work is kept only in the browser. **Save local** on the done screen writes
 there too.
 
 **OneDrive folder** — your folder in the shared project, so finished
-spreadsheets reach the team. If you don't have one yet, **Don't have one? Set it
-up** opens the instructions, which also point at this protocol and at Mei.
+spreadsheets reach the team. If you don't have one yet, **How do I set this
+up?** opens the instructions, which also point at this protocol and at Mei.
 
 Make a folder for it first — e.g. `Documents/bird-swipe` — because Chrome won't
 hand over `Documents` itself. Point it somewhere *other* than the shared
@@ -121,10 +124,11 @@ Two things that will otherwise trip you up:
 | `H` / `9` | toggle **provisioning** — a parent actively feeding |
 | `J` / `0` | choose the **prey** — only once provisioning is yes; takes several answers |
 | `Z`       | **zoom** the photo to full size and back — or click it |
-| `G`       | **jump** to another item — or click the `[12 / 194]` readout |
-| `Tab`     | move through the nest details row — `Enter` or `Space` opens or flips what's focused |
+| `G`       | **jump** to another item — or click the `12 of 194` readout at the top |
+| `Tab`     | move down the nest details panel — `Enter` or `Space` opens or flips what's focused |
 | `Enter`   | jump to the notes box |
 | `Esc`     | close the file (everything is already saved) |
+| `?`       | show every key — also the **Shortcuts** button at the top. Not rebindable |
 
 **Marking a nest walks you through it.** `→` opens the panel *and* the location
 list; picking a location opens substrate; finishing substrate hands you back the
@@ -168,7 +172,7 @@ joins that list on this computer so the next one is a pick rather than retyping.
 | `E` / `3` | **substrate** | what the nest is **made of** — twig, dried grass, mud / clay / feces, leaves, plant down, animal fur, feathers, or none |
 | `R` / `4` | **man-made material** | man-made material built **into** the nest — twine, wire, plastic. Written to `anthropogenic_material` |
 
-**Location and substrate are required.** They say **REQUIRED** in amber until
+**Location and substrate are required.** They say **Required** in amber until
 you answer them, and `→` won't leave a nest while either is empty — it opens
 the first one instead and tells you what's wanted. Everything else on the row
 is genuinely optional: there may be no bird in shot and no man-made material to
@@ -276,10 +280,16 @@ on. It's the ordinary browser behaviour, so nothing about the rest of the page
 changes.
 
 Each control has a letter key and the matching number key, so a number pad works
-too. They all appear as buttons in the nest details row — **green** when set,
-**red** when not — and you can click them instead of using the keys. They always
-show what is already saved for that item, so stepping back shows your earlier
-answers rather than a blank slate.
+too. They all appear as rows in the **nest details panel** on the right of the
+photo — the letter on the left, the question, and what's recorded on the right
+in plain words (`—` or `No` when nothing is) — and you can click a row instead
+of using its key. Hover the letter to see its number. They always show what is
+already saved for that item, so stepping back shows your earlier answers rather
+than a blank slate.
+
+The line under the photo shows who took it, when, where and the eBird
+checklist; **All details** opens the rest of the record, and stays open from
+one photo to the next until you close it.
 
 **Eggs and chicks are counted, not just flagged.** Pressing `S` (or `D`) puts
 the cursor in that box with the current number selected, so typing replaces it.
