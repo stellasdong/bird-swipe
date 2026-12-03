@@ -386,6 +386,11 @@ function init() {
     placeholder: $('placeholder'),
     fileName: $('file-name'),
     actions: $('actions'),
+    utility: $('utility-actions'),
+    track: $('track'),
+    trackFill: $('track-fill'),
+    doneTiles: $('done-tiles'),
+    doneFolder: $('done-folder'),
     keys: $('keys'),
     rows: $('keys-rows'),
     addFolder: $('keys-add'),
@@ -410,6 +415,7 @@ function init() {
 
   let undoBtn = null;
   let skipBtn = null;
+  let countNodes = new Map(); // folder label -> the count shown on its row
 
   // The Folders & keys dialog works on a draft; nothing changes until Save.
   // Slots: 'f0', 'f1', … for folders, 'undo' and 'skip'.
@@ -489,6 +495,7 @@ function init() {
     el.folderName.textContent = root.name;
     el.changeFolder.hidden = false;
     el.keysOpen.hidden = false;
+    el.track.hidden = false;
     el.error.hidden = true;
     el.welcome.hidden = true;
     renderActions();
@@ -623,27 +630,37 @@ function init() {
 
   // ------------------------------------------------------------- display
 
-  /** Rebuild the sort buttons from the config: one per folder, then Undo and Skip. */
+  /**
+   * Rebuild the panel from the config: one row per folder — its key, its name,
+   * and how many are in it — then Undo and Skip, quieter, underneath.
+   */
   function renderActions() {
+    countNodes = new Map();
     undoBtn = actionButton('Undo', 'undo', state.config.undo);
     skipBtn = actionButton('Skip', 'skip', state.config.skip);
-    undoBtn.classList.add('utility');
-    skipBtn.classList.add('utility');
+    undoBtn.classList.add('utility-btn');
+    skipBtn.classList.add('utility-btn');
     el.actions.replaceChildren(
-      ...state.config.folders.map(f => actionButton(f.label, { folder: f.label }, f.key)),
-      undoBtn,
-      skipBtn,
-    );
+      ...state.config.folders.map(f => actionButton(f.label, { folder: f.label }, f.key, f.label)));
+    el.utility.replaceChildren(undoBtn, skipBtn);
   }
 
-  function actionButton(text, action, key) {
+  function actionButton(text, action, key, countFor = null) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'action';
-    btn.append(`${text} `);
     const kbd = document.createElement('kbd');
     kbd.textContent = keyName(key);
-    btn.append(kbd);
+    const name = document.createElement('span');
+    name.className = 'action-label';
+    name.textContent = text;
+    btn.append(kbd, name);
+    if (countFor !== null) {
+      const count = document.createElement('span');
+      count.className = 'action-count';
+      btn.append(count);
+      countNodes.set(countFor, count);
+    }
     btn.addEventListener('click', () => {
       btn.blur(); // so Space or Enter can't also press it
       act(action);
@@ -659,9 +676,25 @@ function init() {
 
     const left = state.queue.length - state.index;
     const filed = state.config.folders.map(f => `${state.counts[f.label] || 0} ${f.label}`);
-    el.status.textContent = [`${left} to sort`, ...filed].join(' · ');
+    el.status.textContent = `${left} to sort`;
+    for (const [label, node] of countNodes) node.textContent = String(state.counts[label] || 0);
+    const total = state.queue.length;
+    el.trackFill.style.width = total ? `${(100 * state.index) / total}%` : '100%';
 
     if (!item) {
+      el.doneFolder.textContent = state.root?.name ?? '';
+      el.doneTiles.replaceChildren(...state.config.folders.map(f => {
+        const tile = document.createElement('div');
+        tile.className = 'tile';
+        const n = document.createElement('div');
+        n.className = 'tile-n';
+        n.textContent = String(state.counts[f.label] || 0);
+        const l = document.createElement('div');
+        l.className = 'tile-l';
+        l.textContent = f.label;
+        tile.append(n, l);
+        return tile;
+      }));
       el.doneCounts.textContent = `${filed.join(', ')}, all saved in the folder. Labels are in ${CSV_NAME}.`;
       setPhoto(null);
       return;

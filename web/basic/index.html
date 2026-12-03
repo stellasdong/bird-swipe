@@ -10,55 +10,77 @@
 <body>
 
 <header class="top">
-  <a href="../">← bird-swipe</a>
+  <a class="back" href="../">← bird-swipe</a>
   <span class="folder" id="folder-name"></span>
   <span class="spacer"></span>
   <span class="status" id="status"></span>
-  <button id="keys-open" type="button" hidden>Folders &amp; keys…</button>
-  <button id="change-folder" type="button" hidden>Change folder</button>
+  <button class="bar-btn" id="keys-open" type="button" hidden>Folders &amp; keys</button>
+  <button class="bar-btn" id="change-folder" type="button" hidden>Change folder</button>
 </header>
+<div class="track" id="track" hidden><div class="track-fill" id="track-fill"></div></div>
 
 <!-- ------------------------------------------------------------- welcome -->
-<section id="welcome" class="centered">
-  <h1>Sort images</h1>
-  <p class="subtitle">
-    Pick a folder of images and swipe through them. Each yes or no moves the
-    image into a <code>yes</code> or <code>no</code> folder inside it.
-    Undo moves it back.
-  </p>
-  <div id="unsupported" class="notice error" hidden>
-    <b>This browser can't open a folder.</b>
-    Use Chrome or Edge on a Mac or Windows PC.
+<!-- Laid out like bird-swipe's own welcome: one left-aligned column. -->
+<section id="welcome" class="page">
+  <div class="col">
+    <div>
+      <p class="eyebrow">Separate tool — not part of bird-swipe</p>
+      <h1>Sort images</h1>
+      <p class="subtitle">
+        Pick a folder of images and swipe through them. Each answer moves the
+        image into a folder inside it — <code>yes</code> or <code>no</code> to
+        start with. Undo moves it back.
+      </p>
+    </div>
+    <div id="unsupported" class="notice error" hidden>
+      <b>This browser can't open a folder.</b>
+      Use Chrome or Edge on a Mac or Windows PC.
+    </div>
+    <div id="error" class="notice error" hidden></div>
+    <div class="card">
+      <button id="open-folder" class="primary" type="button">Choose a folder…</button>
+      <p class="note">
+        Reopening the same folder picks up where you left off: anything already
+        in <code>yes</code> or <code>no</code> is not shown again. Folders and
+        keys can be changed once a folder is open, and are kept with that folder.
+      </p>
+    </div>
   </div>
-  <div id="error" class="notice error" hidden></div>
-  <button id="open-folder" class="primary" type="button">Choose a folder…</button>
-  <p class="subtitle small">
-    Reopening the same folder picks up where you left off: anything already in
-    <code>yes</code> or <code>no</code> is not shown again.
-  </p>
 </section>
 
 <!-- ---------------------------------------------------------------- sort -->
+<!-- Photo on the left, the answers on the right — the same split as
+     bird-swipe's label screen, so the photo never moves. -->
 <section id="sorter" hidden>
-  <div class="stage">
-    <img id="photo" alt="" hidden>
-    <div class="placeholder" id="placeholder">Loading…</div>
-  </div>
-  <div class="name" id="file-name"></div>
-
-  <!-- One button per folder, then Undo and Skip. Built from the config in basic.js. -->
-  <div class="actions" id="actions"></div>
-
-  <div class="notice error" id="sort-error" hidden></div>
+  <main class="stage-col">
+    <div class="stage">
+      <img id="photo" alt="" hidden>
+      <div class="placeholder" id="placeholder">Loading…</div>
+    </div>
+    <div class="name" id="file-name"></div>
+  </main>
+  <aside class="panel">
+    <div class="panel-q">Where does this go?</div>
+    <!-- One row per folder, built from the config in basic.js. -->
+    <div class="actions" id="actions"></div>
+    <div class="utility" id="utility-actions"></div>
+    <div class="notice error" id="sort-error" hidden></div>
+  </aside>
 </section>
 
 <!-- ---------------------------------------------------------------- done -->
-<section id="done" class="centered" hidden>
-  <h2>Everything here is sorted</h2>
-  <p class="subtitle" id="done-counts"></p>
-  <p class="subtitle small">
-    Undo still works from here. Choose another folder to carry on elsewhere.
-  </p>
+<section id="done" class="page" hidden>
+  <div class="col">
+    <div>
+      <p class="eyebrow" id="done-folder"></p>
+      <h2>Everything here is sorted</h2>
+    </div>
+    <div class="tiles" id="done-tiles"></div>
+    <p class="subtitle" id="done-counts"></p>
+    <p class="note">
+      Undo still works from here. Choose another folder to carry on elsewhere.
+    </p>
+  </div>
 </section>
 
 <!-- ---------------------------------------------------------------- keys -->
