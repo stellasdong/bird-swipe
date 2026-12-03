@@ -121,10 +121,11 @@ Two things that will otherwise trip you up:
 | `H` / `9` | toggle **provisioning** — a parent actively feeding |
 | `J` / `0` | choose the **prey** — only once provisioning is yes; takes several answers |
 | `Z`       | **zoom** the photo to full size and back — or click it |
-| `G`       | **jump** to another item — or click the `[12 / 194]` readout |
-| `Tab`     | move through the nest details row — `Enter` or `Space` opens or flips what's focused |
+| `G`       | **jump** to another item — or click the `12 of 194` readout at the top |
+| `Tab`     | move down the nest details panel — `Enter` or `Space` opens or flips what's focused |
 | `Enter`   | jump to the notes box |
 | `Esc`     | close the file (everything is already saved) |
+| `?`       | show every key — also the **Shortcuts** button at the top. Not rebindable |
 
 **Marking a nest walks you through it.** `→` opens the panel *and* the location
 list; picking a location opens substrate; finishing substrate hands you back the
@@ -168,7 +169,7 @@ joins that list on this computer so the next one is a pick rather than retyping.
 | `E` / `3` | **substrate** | what the nest is **made of** — twig, dried grass, mud / clay / feces, leaves, plant down, animal fur, feathers, or none |
 | `R` / `4` | **man-made material** | man-made material built **into** the nest — twine, wire, plastic. Written to `anthropogenic_material` |
 
-**Location and substrate are required.** They say **REQUIRED** in amber until
+**Location and substrate are required.** They say **Required** in amber until
 you answer them, and `→` won't leave a nest while either is empty — it opens
 the first one instead and tells you what's wanted. Everything else on the row
 is genuinely optional: there may be no bird in shot and no man-made material to
@@ -276,10 +277,16 @@ on. It's the ordinary browser behaviour, so nothing about the rest of the page
 changes.
 
 Each control has a letter key and the matching number key, so a number pad works
-too. They all appear as buttons in the nest details row — **green** when set,
-**red** when not — and you can click them instead of using the keys. They always
-show what is already saved for that item, so stepping back shows your earlier
-answers rather than a blank slate.
+too. They all appear as rows in the **nest details panel** on the right of the
+photo — the letter on the left, the question, and what's recorded on the right
+in plain words (`—` or `No` when nothing is) — and you can click a row instead
+of using its key. Hover the letter to see its number. They always show what is
+already saved for that item, so stepping back shows your earlier answers rather
+than a blank slate.
+
+The line under the photo shows who took it, when, where and the eBird
+checklist; **All details** opens the rest of the record, and stays open from
+one photo to the next until you close it.
 
 **Eggs and chicks are counted, not just flagged.** Pressing `S` (or `D`) puts
 the cursor in that box with the current number selected, so typing replaces it.

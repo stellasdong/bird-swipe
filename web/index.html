@@ -95,144 +95,157 @@
 </section>
 
 <!-- --------------------------------------------------------------- label -->
-<section id="screen-label" class="screen" hidden>
-  <div class="bar">
+<!-- Photo on the left, everything you answer on the right. The panel is the
+     same width whatever the row holds, so opening the nest details never moves
+     or shrinks the photo — which is what the reviewer is looking at. -->
+<section id="screen-label" class="screen label-screen" hidden>
+  <header class="bar">
     <span class="title" id="row-title"></span>
     <span class="spacer"></span>
     <span class="pace" id="pace"></span>
     <button class="progress" id="progress" type="button"
-            title="Jump to another item"></button>
+            title="Jump to another item (G)"></button>
     <span class="save-state" id="save-state"></span>
-  </div>
+    <button class="bar-btn" id="shortcuts-open" type="button"
+            title="Keyboard shortcuts (?)">Shortcuts <kbd>?</kbd></button>
+    <!-- The report control moves in here while this screen is up; see show(). -->
+    <span class="bar-slot" id="bar-report-slot"></span>
+    <button class="bar-btn" id="close-file" type="button"
+            title="Close the file — everything is already saved">Close <kbd>Esc</kbd></button>
+  </header>
   <div class="progress-track" id="progress-track"
        role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Reviewed">
     <div class="progress-fill" id="progress-fill"></div>
   </div>
 
-  <!-- The decision, and nothing else. Every observation this app records only
-       makes sense where there is a nest, so they all live in the panel below
-       and a non-nest image costs exactly one press. -->
-  <div class="chips">
-    <button class="chip nest-btn" id="nest-yes" type="button"></button>
-    <button class="chip nest-btn" id="nest-no" type="button"></button>
-    <span class="chip skip-pill" id="nest-skip" hidden>skipped</span>
-    <!-- Above the decision, not inside the nest details: recognising a nest
-         you have seen before happens while looking at the photograph, not
-         after committing to calling it one. -->
-    <button class="link-btn" id="dupes-open" type="button">seen this nest before?</button>
-    <span class="nest-code" id="nest-code"></span>
-  </div>
-
-  <!-- Questions that only apply where there is a nest. Shown exactly when the
-       current row is nest = yes; marking yes opens it without advancing. -->
-  <div class="chips nest-details" id="nest-details" hidden>
-    <span class="details-label">nest details</span>
-
-    <!-- In the order you would describe a nest in: where it is, what it is
-         built from, what is in it. The keys run along the top row in that same
-         order — Q W E R T Y U — with each number binding directly above its
-         own letter, so the row can be read off the screen rather than learned.
-
-         Structure comes first because it decides which list the location
-         picker offers. The pickers show what is recorded and open a
-         keyboard-first list: typing narrows it, and nothing is set until it is
-         confirmed. Substrate takes several answers at once, since a nest is
-         often twigs and mud and fur. -->
-    <button class="toggle" id="t-structure" aria-pressed="false" type="button"></button>
-
-    <div class="picker" id="p-location" data-empty="true" data-required="true">
-      <button class="picker-btn" id="location-open" type="button"
-              aria-haspopup="listbox" aria-expanded="false"></button>
-      <div class="picker-pop" id="location-pop" hidden>
-        <input type="text" id="location-filter" autocomplete="off" spellcheck="false"
-               placeholder="type to narrow, or type anything new"
-               aria-label="Nest location — where the nest sits; type to narrow the list">
-        <ul class="picker-list" id="location-list" role="listbox"></ul>
-        <div class="picker-foot" id="location-foot"></div>
+  <div class="label-body">
+    <main class="stage">
+      <div class="media" id="media">
+        <div class="placeholder" id="media-placeholder">
+          <span id="media-message">Loading…</span>
+          <button id="media-retry" type="button" hidden>Try again</button>
+        </div>
+        <img id="photo" alt="" hidden>
+        <video id="video" loop playsinline hidden></video>
+        <span class="zoom-hint" id="zoom-hint" aria-hidden="true"></span>
       </div>
-    </div>
+      <div class="meta" id="meta"></div>
+    </main>
 
-    <div class="picker" id="p-substrate" data-empty="true" data-required="true">
-      <button class="picker-btn" id="substrate-open" type="button"
-              aria-haspopup="listbox" aria-expanded="false"></button>
-      <div class="picker-pop" id="substrate-pop" hidden>
-        <input type="text" id="substrate-filter" autocomplete="off" spellcheck="false"
-               placeholder="type to narrow, or type anything new"
-               aria-label="Substrate — what the nest is made of; type to narrow the list">
-        <ul class="picker-list" id="substrate-list" role="listbox" aria-multiselectable="true"></ul>
-        <div class="picker-foot" id="substrate-foot"></div>
+    <aside class="panel">
+      <!-- The decision, and nothing else. Every observation only makes sense
+           where there is a nest, so a non-nest costs exactly one press. -->
+      <div class="decision">
+        <div class="panel-q">Is there a nest?</div>
+        <div class="decide">
+          <button class="nest-btn" id="nest-no" type="button"></button>
+          <button class="nest-btn" id="nest-yes" type="button"></button>
+        </div>
+        <div class="decide-sub">
+          <span class="hint" id="decide-hint"></span>
+          <span class="skip-pill" id="nest-skip" hidden>skipped</span>
+          <span class="spacer"></span>
+          <!-- Beside the decision, not inside the details: recognising a nest you
+               have seen before happens while looking at the photograph. -->
+          <span class="nest-code" id="nest-code"></span>
+          <button class="small-btn" id="dupes-open" type="button">seen this nest before?</button>
+        </div>
       </div>
-    </div>
 
-    <div class="picker" id="p-anthropogenic" data-empty="true">
-      <button class="picker-btn" id="anthropogenic-open" type="button"
-              aria-haspopup="listbox" aria-expanded="false"></button>
-      <div class="picker-pop" id="anthropogenic-pop" hidden>
-        <input type="text" id="anthropogenic-filter" autocomplete="off" spellcheck="false"
-               placeholder="type to narrow, or type anything new"
-               aria-label="Anthropogenic material — type to narrow the list">
-        <ul class="picker-list" id="anthropogenic-list" role="listbox"
-            aria-multiselectable="true"></ul>
-        <div class="picker-foot" id="anthropogenic-foot"></div>
+      <div class="details-scroll">
+        <!-- Shown exactly when the row is nest = yes (or has inherited a nest's
+             answers). Grouped in the order you would describe a nest in —
+             where it is, what it is built from, what is in it, whether it is
+             being fed — and keyed in that order down the panel. -->
+        <div class="nest-details" id="nest-details" hidden>
+          <div class="details-head">
+            <span class="details-label">Nest details</span>
+            <span class="details-hint" id="details-hint"></span>
+          </div>
+
+          <div class="grp">Where</div>
+          <button class="row toggle" id="t-structure" aria-pressed="false" type="button"></button>
+          <div class="picker" id="p-location" data-empty="true" data-required="true">
+            <button class="row picker-btn" id="location-open" type="button"
+                    aria-haspopup="listbox" aria-expanded="false"></button>
+            <div class="picker-pop" id="location-pop" hidden>
+              <input type="text" id="location-filter" autocomplete="off" spellcheck="false"
+                     placeholder="type to narrow, or type anything new"
+                     aria-label="Nest location — where the nest sits; type to narrow the list">
+              <ul class="picker-list" id="location-list" role="listbox"></ul>
+              <div class="picker-foot" id="location-foot"></div>
+            </div>
+          </div>
+
+          <div class="grp">Built from</div>
+          <div class="picker" id="p-substrate" data-empty="true" data-required="true">
+            <button class="row picker-btn" id="substrate-open" type="button"
+                    aria-haspopup="listbox" aria-expanded="false"></button>
+            <div class="picker-pop" id="substrate-pop" hidden>
+              <input type="text" id="substrate-filter" autocomplete="off" spellcheck="false"
+                     placeholder="type to narrow, or type anything new"
+                     aria-label="Substrate — what the nest is made of; type to narrow the list">
+              <ul class="picker-list" id="substrate-list" role="listbox" aria-multiselectable="true"></ul>
+              <div class="picker-foot" id="substrate-foot"></div>
+            </div>
+          </div>
+          <div class="picker" id="p-anthropogenic" data-empty="true">
+            <button class="row picker-btn" id="anthropogenic-open" type="button"
+                    aria-haspopup="listbox" aria-expanded="false"></button>
+            <div class="picker-pop" id="anthropogenic-pop" hidden>
+              <input type="text" id="anthropogenic-filter" autocomplete="off" spellcheck="false"
+                     placeholder="type to narrow, or type anything new"
+                     aria-label="Anthropogenic material — type to narrow the list">
+              <ul class="picker-list" id="anthropogenic-list" role="listbox"
+                  aria-multiselectable="true"></ul>
+              <div class="picker-foot" id="anthropogenic-foot"></div>
+            </div>
+          </div>
+
+          <div class="grp">In the nest</div>
+          <button class="row toggle" id="t-bird" aria-pressed="false" type="button"></button>
+          <div class="row counter" id="c-eggs" data-empty="true">
+            <span class="counter-label"></span>
+            <input type="number" id="count-eggs" min="0" step="1" inputmode="numeric"
+                   placeholder="0" aria-label="Number of eggs">
+          </div>
+          <div class="row counter" id="c-chicks" data-empty="true">
+            <span class="counter-label"></span>
+            <input type="number" id="count-chicks" min="0" step="1" inputmode="numeric"
+                   placeholder="0" aria-label="Number of chicks">
+          </div>
+          <!-- Only once the chick count is above zero: a stage is a fact about
+               chicks. Three states on one key; the definition rides on the
+               value so two reviewers draw the line in the same place. -->
+          <button class="row sub cycle" id="y-chick-stage" data-empty="true" type="button"
+                  hidden></button>
+
+          <div class="grp">Feeding</div>
+          <button class="row toggle" id="t-provisioning" aria-pressed="false" type="button"></button>
+          <div class="picker sub" id="p-prey" data-empty="true" hidden>
+            <button class="row picker-btn" id="prey-open" type="button"
+                    aria-haspopup="listbox" aria-expanded="false"></button>
+            <div class="picker-pop" id="prey-pop" hidden>
+              <input type="text" id="prey-filter" autocomplete="off" spellcheck="false"
+                     placeholder="type to narrow, or type anything new"
+                     aria-label="Prey — what is being fed; type to narrow the list">
+              <ul class="picker-list" id="prey-list" role="listbox" aria-multiselectable="true"></ul>
+              <div class="picker-foot" id="prey-foot"></div>
+            </div>
+          </div>
+          <div class="row-note" id="prey-note"></div>
+        </div>
+
+        <!-- What the panel says when there are no details to give. -->
+        <div class="details-empty" id="details-empty" hidden></div>
       </div>
-    </div>
 
-    <button class="toggle" id="t-bird" aria-pressed="false" type="button"></button>
-
-    <div class="counter" id="c-eggs" data-empty="true">
-      <span class="counter-label"></span>
-      <input type="number" id="count-eggs" min="0" step="1" inputmode="numeric"
-             placeholder="0" aria-label="Number of eggs">
-    </div>
-    <div class="counter" id="c-chicks" data-empty="true">
-      <span class="counter-label"></span>
-      <input type="number" id="count-chicks" min="0" step="1" inputmode="numeric"
-             placeholder="0" aria-label="Number of chicks">
-    </div>
-
-    <!-- Only shown once the chick count is above zero: a stage is a fact about
-         chicks, so asking for one where there are none is asking for a guess.
-         Three states on one key, and the definition rides on the label so two
-         reviewers draw the line in the same place. -->
-    <button class="cycle" id="y-chick-stage" data-empty="true" type="button"
-            hidden></button>
-
-    <!-- Is a parent actively feeding? And if the food is visible, what is it?
-         The prey list only exists once the answer to the first is yes. -->
-    <button class="toggle" id="t-provisioning" aria-pressed="false" type="button"></button>
-
-    <div class="picker" id="p-prey" data-empty="true" hidden>
-      <button class="picker-btn" id="prey-open" type="button"
-              aria-haspopup="listbox" aria-expanded="false"></button>
-      <div class="picker-pop" id="prey-pop" hidden>
-        <input type="text" id="prey-filter" autocomplete="off" spellcheck="false"
-               placeholder="type to narrow, or type anything new"
-               aria-label="Prey — what is being fed; type to narrow the list">
-        <ul class="picker-list" id="prey-list" role="listbox" aria-multiselectable="true"></ul>
-        <div class="picker-foot" id="prey-foot"></div>
+      <div class="notes-wrap">
+        <label class="notes-label" id="notes-label" for="notes">Notes</label>
+        <textarea id="notes" placeholder="e.g. wrong species id"></textarea>
       </div>
-    </div>
-
-    <span class="details-hint" id="details-hint"></span>
+    </aside>
   </div>
-
-  <div class="media" id="media">
-    <div class="placeholder" id="media-placeholder">
-      <span id="media-message">Loading…</span>
-      <button id="media-retry" type="button" hidden>Try again</button>
-    </div>
-    <img id="photo" alt="" hidden>
-    <video id="video" loop playsinline hidden></video>
-  </div>
-
-  <div class="meta" id="meta"></div>
-
-  <div class="notes-wrap">
-    <div class="notes-label" id="notes-label">Notes</div>
-    <textarea id="notes" placeholder="Your note for this item (eg: wrong species id)…"></textarea>
-  </div>
-
-  <div class="legend" id="legend"></div>
 </section>
 
 <!-- ---------------------------------------------------------------- done -->
@@ -286,6 +299,21 @@
     <button id="dupes-ungroup">Ungroup</button>
     <button id="dupes-save" class="primary">Mark as one nest</button>
   </div>
+</dialog>
+
+<!-- ----------------------------------------------------------- shortcuts -->
+<!-- Every key, grouped the way the panel is. Built from the live bindings, so
+     it is right after a key is changed in Preferences. -->
+<dialog id="shortcuts" class="shortcuts">
+  <div class="shortcuts-head">
+    <h2>Keyboard shortcuts</h2>
+    <span class="spacer"></span>
+    <button id="shortcuts-prefs" type="button">Change keys in Preferences…</button>
+    <button id="shortcuts-close" type="button">Close</button>
+  </div>
+  <div class="shortcuts-grid" id="legend"></div>
+  <p class="shortcuts-foot">Marking a nest walks you through it: → opens location, picking one
+    opens substrate, Enter hands you back the panel.</p>
 </dialog>
 
 <dialog id="jump">
