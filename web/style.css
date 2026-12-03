@@ -1023,7 +1023,17 @@ textarea:focus { outline: 2px solid #1d4ed8; outline-offset: -1px; }
 .done .screen-foot { justify-content: flex-start; }
 .done-hint { color: #7d8088; }
 .folder-text .link-btn { padding: 0; margin-top: 2px; font-size: 12px; color: var(--link); }
-/* In the footer the separate tool is a quiet link like its neighbours: it is
-   not part of labeling, so it shouldn't compete with the three steps. */
-.screen-foot #basic-open { background: none; border: 0; color: var(--soft); }
-.screen-foot #basic-open:hover:not(:disabled) { background: none; color: var(--text); }
+/* The separate tool: its own row under the steps, dashed so it reads as
+   apart from labeling, with the old amber button so it is easy to spot. */
+.welcome .separate-tool {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed #44474e;
+  border-radius: 10px;
+  text-align: left;
+}
+.welcome .separate-caption { font-size: 11px; margin-bottom: 2px; }
+.welcome #basic-open { flex: none; padding: 6px 12px; font-size: 13px; }

@@ -81,14 +81,21 @@
         </div>
       </div>
     </div>
+
+    <!-- Shown on every copy (app.js unhides it). Below the steps and set apart
+         by a dashed edge: easy to find, but plainly not part of labeling. -->
+    <div id="basic-block" class="separate-tool" hidden>
+      <div class="folder-text">
+        <div class="separate-caption">Separate tool — not part of bird-swipe</div>
+        <div class="folder-name">Basic sorter
+          <span class="folder-blurb">· sort a folder of your own images into yes / no</span></div>
+      </div>
+      <button id="basic-open">Open Basic sorter</button>
+    </div>
   </div>
 
   <footer class="screen-foot">
     <button class="link-btn" id="prefs-welcome">Preferences</button>
-    <!-- Shown on every copy (app.js unhides it). Kept apart from the
-         bird-swipe flow: a separate tool, not part of labelling. -->
-    <span id="basic-block" hidden><button class="link-btn" id="basic-open"
-          title="A separate tool — not part of bird-swipe">Basic sorter (separate tool)</button></span>
     <span class="bar-slot" id="welcome-report-slot"></span>
     <span class="version">v<span id="version"></span></span>
   </footer>
